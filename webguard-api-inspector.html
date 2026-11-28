@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b0a">
+<title>WEBGUARD API Inspector</title>
+<style>
+:root{color-scheme:dark;--bg:#080b0a;--panel:#111715;--line:#26332d;--text:#eef5f0;--muted:#9aa9a0;--green:#a3f36b;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;padding:24px 16px 48px;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+main{max-width:850px;margin:auto}.brand{color:var(--green);font-size:12px;font-weight:800;letter-spacing:.18em}
+h1{margin:8px 0 4px;font-size:clamp(27px,6vw,40px);letter-spacing:-.04em}.sub{margin:0 0 24px;color:var(--muted)}
+section{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin:16px 0}
+label{display:block;margin-bottom:8px;font-weight:650}input{width:100%;padding:14px;border-radius:10px;border:1px solid var(--line);background:#090e0c;color:var(--text);font:inherit}
+button{margin-top:12px;width:100%;border:0;border-radius:10px;padding:14px;background:var(--green);color:#10170c;font:700 15px system-ui}button:disabled{opacity:.55}
+.hint,.status{color:var(--muted);font-size:13px}.status{margin-top:12px;overflow-wrap:anywhere}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d0b;border:1px solid var(--line);border-radius:10px;padding:14px;overflow:auto;font:12px/1.55 ui-monospace,monospace}
+.good{color:var(--green)}.bad{color:var(--red)}h2{font-size:17px;margin:0 0 10px}.hidden{display:none}footer{color:var(--muted);font-size:12px;text-align:center;margin-top:22px}
+</style>
+</head>
+<body><main>
+<div class="brand">WEBGUARD / DEVELOPER TOOL</div>
+<h1>API Inspector</h1>
+<p class="sub">Inspect the live analysis response and verify Certificate Transparency.</p>
+<section>
+<label for="target">Website to investigate</label>
+<input id="target" type="url" value="https://example.com" autocomplete="url">
+<button id="run">Run API test</button>
+<div id="status" class="status" role="status">Ready. This sends one scan request to the WEBGUARD backend.</div>
+<p class="hint">The URL you enter will be sent to your WEBGUARD backend. Do not submit private, internal, or sensitive URLs.</p>
+</section>
+<section id="ctBox" class="hidden"><h2>Certificate Transparency result</h2><pre id="ct"></pre></section>
+<section id="fullBox" class="hidden"><h2>Complete API response</h2><pre id="full"></pre></section>
+<footer>WEBGUARD · Know before you click.</footer>
+</main>
+<script>
+(() => {
+ const API="https://webguard-api.de.deplexo.com/api/analyze";
+ const button=document.getElementById("run"),status=document.getElementById("status");
+ const target=document.getElementById("target"),ctBox=document.getElementById("ctBox");
+ const fullBox=document.getElementById("fullBox"),ct=document.getElementById("ct"),full=document.getElementById("full");
+ button.addEventListener("click",async()=>{
+  const url=target.value.trim();
+  if(!url){status.textContent="Enter a website address first.";status.className="status bad";return;}
+  button.disabled=true;status.textContent="Request in progress…";status.className="status";
+  ctBox.classList.add("hidden");fullBox.classList.add("hidden");
+  try{
+   const response=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url})});
+   const body=await response.text();let data;
+   try{data=JSON.parse(body);}catch{data={raw_response:body};}
+   status.textContent=`HTTP ${response.status} · ${response.ok?"Response received":"Request failed"}`;
+   status.className="status "+(response.ok?"good":"bad");
+   ct.textContent=data&&data.certificate_transparency?JSON.stringify(data.certificate_transparency,null,2):"The API response does not contain a certificate_transparency property.";
+   ctBox.classList.remove("hidden");full.textContent=JSON.stringify(data,null,2);fullBox.classList.remove("hidden");
+  }catch(error){
+   status.textContent="Request could not be completed. This may be a network or CORS issue: "+error.message;
+   status.className="status bad";
+  }finally{button.disabled=false;}
+ });
+})();
+</script>
+</body></html>
