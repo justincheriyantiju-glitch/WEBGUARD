@@ -2,17 +2,19 @@
 
 // ======================================
 // WEBGUARD API
-// Version 2.1.0
+// Version 2.2.0
 // ======================================
+
+const crypto = require("node:crypto");
+const dns = require("node:dns").promises;
+const net = require("node:net");
 
 const express = require("express");
 const helmet = require("helmet");
 const cors = require("cors");
 const { rateLimit } = require("express-rate-limit");
-
-const dns = require("node:dns").promises;
-const net = require("node:net");
 const ipaddr = require("ipaddr.js");
+const { getDomain } = require("tldts");
 
 // ======================================
 // CONFIGURATION
@@ -20,8 +22,12 @@ const ipaddr = require("ipaddr.js");
 
 const app = express();
 
+// Required behind a reverse proxy (hosting platforms) so the rate limiter
+// sees real client IPs instead of the proxy's IP.
+app.set("trust proxy", 1);
+
 const PORT = Number(process.env.PORT) || 3000;
-const VERSION = "2.1.0";
+const VERSION = "2.2.0";
 
 const TIMEOUT = 8000;
 const CT_TIMEOUT = 15000;
@@ -29,10 +35,19 @@ const MAX_RESPONSE_SIZE = 1024 * 1024;
 
 const GOOGLE_API_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY;
 const URLHAUS_AUTH_KEY = process.env.URLHAUS_AUTH_KEY;
+const VIRUSTOTAL_API_KEY = process.env.VIRUSTOTAL_API_KEY;
 
+// Extra origins (e.g. http://localhost:5500) can be added with the
+// EXTRA_ORIGINS environment variable, comma separated.
 const ALLOWED_ORIGINS = [
-    "https://justincheriyantiju-glitch.github.io"
+    "https://justincheriyantiju-glitch.github.io",
+    ...(process.env.EXTRA_ORIGINS || "")
+        .split(",")
+        .map(origin => origin.trim())
+        .filter(Boolean)
 ];
+
+class ValidationError extends Error {}
 
 // ======================================
 // SECURITY
@@ -41,11 +56,6 @@ const ALLOWED_ORIGINS = [
 app.disable("x-powered-by");
 
 app.use(helmet());
-
-app.use(express.json({
-    limit: "10kb",
-    strict: true
-}));
 
 app.use(cors({
     origin(origin, callback) {
@@ -59,10 +69,15 @@ app.use(cors({
     allowedHeaders: ["Content-Type"]
 }));
 
+app.use(express.json({
+    limit: "10kb",
+    strict: true
+}));
+
 const scanLimiter = rateLimit({
     windowMs: 60 * 1000,
     limit: 10,
-    standardHeaders: "draft-8",
+    standardHeaders: "draft-7",
     legacyHeaders: false,
     message: {
         error: "Too many requests. Try again later."
@@ -93,79 +108,7 @@ function sleep(ms) {
     return new Promise(resolve => setTimeout(resolve, ms));
 }
 
-// Fetch with a timeout that covers BOTH headers and body.
-
-async function safeFetch(url, options = {}, timeoutMs = TIMEOUT) {
-    const controller = new AbortController();
-
-    const timeout = setTimeout(() => {
-        controller.abort();
-    }, timeoutMs);
-
-    try {
-        const response = await fetch(url, {
-            ...options,
-            signal: controller.signal,
-            redirect: "error"
-        });
-
-        const contentLength = Number(
-            response.headers.get("content-length")
-        );
-
-        if (
-            Number.isFinite(contentLength) &&
-            contentLength > MAX_RESPONSE_SIZE
-        ) {
-            throw new Error("RESPONSE_TOO_LARGE");
-        }
-
-        return response;
-
-    } finally {
-        clearTimeout(timeout);
-    }
-}
-
-// Read response bodies with their own bounded timeout.
-
-async function readResponse(response, type = "json", timeoutMs = TIMEOUT) {
-    const controller = new AbortController();
-
-    const timeout = setTimeout(() => {
-        controller.abort();
-    }, timeoutMs);
-
-    try {
-        if (type === "text") {
-            const text = await response.text();
-
-            if (Buffer.byteLength(text, "utf8") > MAX_RESPONSE_SIZE) {
-                throw new Error("RESPONSE_TOO_LARGE");
-            }
-
-            return text;
-        }
-
-        const text = await response.text();
-
-        if (Buffer.byteLength(text, "utf8") > MAX_RESPONSE_SIZE) {
-            throw new Error("RESPONSE_TOO_LARGE");
-        }
-
-        try {
-            return JSON.parse(text);
-        } catch {
-            throw new Error("INVALID_JSON_RESPONSE");
-        }
-
-    } finally {
-        clearTimeout(timeout);
-    }
-}
-
-// A combined operation keeps the timeout active through body reading.
-
+// Fetch with a timeout covering BOTH headers and body.
 async function fetchData(url, options = {}, type = "json", timeoutMs = TIMEOUT) {
     const controller = new AbortController();
 
@@ -192,10 +135,7 @@ async function fetchData(url, options = {}, type = "json", timeoutMs = TIMEOUT) 
         }
 
         if (!response.ok) {
-            return {
-                response,
-                data: null
-            };
+            return { response, data: null };
         }
 
         const text = await response.text();
@@ -214,10 +154,7 @@ async function fetchData(url, options = {}, type = "json", timeoutMs = TIMEOUT) 
             }
         }
 
-        return {
-            response,
-            data
-        };
+        return { response, data };
 
     } finally {
         clearTimeout(timeout);
@@ -230,17 +167,17 @@ async function fetchData(url, options = {}, type = "json", timeoutMs = TIMEOUT) 
 
 function normalizeURL(input) {
     if (typeof input !== "string") {
-        throw new Error("URL must be a string.");
+        throw new ValidationError("URL must be a string.");
     }
 
     if (input.length > 2048) {
-        throw new Error("URL is too long.");
+        throw new ValidationError("URL is too long.");
     }
 
     const value = input.trim();
 
     if (!value || /\s/.test(value)) {
-        throw new Error("Invalid URL.");
+        throw new ValidationError("Invalid URL.");
     }
 
     let parsed;
@@ -248,19 +185,19 @@ function normalizeURL(input) {
     try {
         parsed = new URL(value);
     } catch {
-        throw new Error("Please enter a valid URL.");
+        throw new ValidationError("Please enter a valid URL.");
     }
 
     if (!["http:", "https:"].includes(parsed.protocol)) {
-        throw new Error("Only HTTP and HTTPS are supported.");
+        throw new ValidationError("Only HTTP and HTTPS are supported.");
     }
 
     if (parsed.username || parsed.password) {
-        throw new Error("URL credentials are not supported.");
+        throw new ValidationError("URL credentials are not supported.");
     }
 
     if (parsed.port && !["80", "443"].includes(parsed.port)) {
-        throw new Error("Non-standard ports are not supported.");
+        throw new ValidationError("Non-standard ports are not supported.");
     }
 
     const hostname = parsed.hostname
@@ -274,19 +211,19 @@ function normalizeURL(input) {
         hostname.endsWith(".local") ||
         hostname.endsWith(".internal")
     ) {
-        throw new Error("Internal hostnames are not supported.");
+        throw new ValidationError("Internal hostnames are not supported.");
     }
 
-    if (net.isIP(hostname)) {
-        throw new Error("IP-address scanning is not supported.");
+    if (net.isIP(hostname) || hostname.startsWith("[")) {
+        throw new ValidationError("IP-address scanning is not supported.");
     }
 
     if (!hostname.includes(".")) {
-        throw new Error("Enter a public domain name.");
+        throw new ValidationError("Enter a public domain name.");
     }
 
     if (hostname.length > 253) {
-        throw new Error("Hostname is too long.");
+        throw new ValidationError("Hostname is too long.");
     }
 
     parsed.hash = "";
@@ -294,6 +231,8 @@ function normalizeURL(input) {
     return {
         url: parsed.toString(),
         hostname,
+        // Registrable domain (example.com for www.example.com).
+        registrable: getDomain(hostname) || hostname,
         protocol: parsed.protocol
     };
 }
@@ -304,10 +243,7 @@ function normalizeURL(input) {
 
 function isPublicIP(address) {
     try {
-        const parsed = ipaddr.process(address);
-
-        return parsed.range() === "unicast";
-
+        return ipaddr.process(address).range() === "unicast";
     } catch {
         return false;
     }
@@ -317,7 +253,7 @@ function isPublicIP(address) {
 // DNS INTELLIGENCE
 // ======================================
 
-async function resolveDNS(type, resolver) {
+async function resolveDNS(resolver) {
     try {
         const data = await Promise.race([
             resolver(),
@@ -348,12 +284,10 @@ async function getDNSRecords(hostname) {
     };
 
     const entries = await Promise.all(
-        Object.entries(queries).map(async ([type, resolver]) => {
-            return [
-                type,
-                await resolveDNS(type, resolver)
-            ];
-        })
+        Object.entries(queries).map(async ([type, resolver]) => [
+            type,
+            await resolveDNS(resolver)
+        ])
     );
 
     return Object.fromEntries(entries);
@@ -366,11 +300,7 @@ async function getDNSRecords(hostname) {
 async function inspectHost(hostname) {
     try {
         const addresses = await Promise.race([
-            dns.lookup(hostname, {
-                all: true,
-                verbatim: true
-            }),
-
+            dns.lookup(hostname, { all: true, verbatim: true }),
             sleep(TIMEOUT).then(() => {
                 throw new Error("DNS_TIMEOUT");
             })
@@ -381,24 +311,11 @@ async function inspectHost(hostname) {
         }
 
         const unique = [
-            ...new Map(
-                addresses.map(item => [
-                    item.address,
-                    item
-                ])
-            ).values()
+            ...new Map(addresses.map(item => [item.address, item])).values()
         ];
 
-        const unsafe = unique.some(
-            item => !isPublicIP(item.address)
-        );
-
-        if (unsafe) {
-            return result(
-                "blocked",
-                [],
-                "NON_PUBLIC_ADDRESS"
-            );
+        if (unique.some(item => !isPublicIP(item.address))) {
+            return result("blocked", [], "NON_PUBLIC_ADDRESS");
         }
 
         return result("success", unique);
@@ -416,34 +333,25 @@ async function inspectHost(hostname) {
 // RDAP INTELLIGENCE
 // ======================================
 
-const RDAP_BOOTSTRAP_URL =
-    "https://data.iana.org/rdap/dns.json";
+const RDAP_BOOTSTRAP_URL = "https://data.iana.org/rdap/dns.json";
 
 let rdapBootstrapCache = null;
 let rdapBootstrapExpiry = 0;
 
 async function getRDAPBootstrap() {
-    if (
-        rdapBootstrapCache &&
-        Date.now() < rdapBootstrapExpiry
-    ) {
+    if (rdapBootstrapCache && Date.now() < rdapBootstrapExpiry) {
         return rdapBootstrapCache;
     }
 
-    const { response, data } = await fetchData(
-        RDAP_BOOTSTRAP_URL,
-        {
-            headers: {
-                Accept: "application/json"
-            }
-        }
-    );
+    const { response, data } = await fetchData(RDAP_BOOTSTRAP_URL, {
+        headers: { Accept: "application/json" }
+    });
 
     if (!response.ok) {
         throw new Error("RDAP_BOOTSTRAP_HTTP_ERROR");
     }
 
-    if (!Array.isArray(data.services)) {
+    if (!data || !Array.isArray(data.services)) {
         throw new Error("INVALID_RDAP_BOOTSTRAP");
     }
 
@@ -458,34 +366,26 @@ function findRDAPServers(domain, services) {
     let bestLength = 0;
 
     for (const service of services) {
-        if (!Array.isArray(service) || service.length !== 2) {
-            continue;
-        }
+        if (!Array.isArray(service) || service.length !== 2) continue;
 
         const [tlds, servers] = service;
 
-        if (!Array.isArray(tlds) || !Array.isArray(servers)) {
-            continue;
-        }
+        if (!Array.isArray(tlds) || !Array.isArray(servers)) continue;
 
         for (const tld of tlds) {
             const suffix = String(tld).toLowerCase();
 
             if (
-                domain === suffix ||
-                domain.endsWith("." + suffix)
+                (domain === suffix || domain.endsWith("." + suffix)) &&
+                suffix.length > bestLength
             ) {
-                if (suffix.length > bestLength) {
-                    bestLength = suffix.length;
-                    bestMatch = servers;
-                }
+                bestLength = suffix.length;
+                bestMatch = servers;
             }
         }
     }
 
-    if (!bestMatch) {
-        return [];
-    }
+    if (!bestMatch) return [];
 
     return bestMatch.filter(server => {
         try {
@@ -507,7 +407,6 @@ async function getRDAP(domain) {
 
     try {
         const services = await getRDAPBootstrap();
-
         const servers = findRDAPServers(domain, services);
 
         if (!servers.length) {
@@ -523,9 +422,7 @@ async function getRDAP(domain) {
 
         for (const server of servers.slice(0, 3)) {
             try {
-                const base = server.endsWith("/")
-                    ? server
-                    : server + "/";
+                const base = server.endsWith("/") ? server : server + "/";
 
                 const endpoint = new URL(
                     "domain/" + encodeURIComponent(domain),
@@ -534,11 +431,7 @@ async function getRDAP(domain) {
 
                 const { response, data } = await fetchData(
                     endpoint.toString(),
-                    {
-                        headers: {
-                            Accept: "application/rdap+json"
-                        }
-                    }
+                    { headers: { Accept: "application/rdap+json" } }
                 );
 
                 if (!response.ok) {
@@ -571,9 +464,7 @@ async function getRDAP(domain) {
                     registrar_entities: entities,
                     events,
                     nameservers: Array.isArray(data.nameservers)
-                        ? data.nameservers.map(
-                            item => item.ldhName
-                        )
+                        ? data.nameservers.map(item => item.ldhName)
                         : [],
                     status_codes: data.status || [],
                     duration_ms: Date.now() - started
@@ -616,11 +507,9 @@ async function getCertificates(domain) {
     const started = Date.now();
 
     try {
-        const query = encodeURIComponent("%." + domain);
-
         const endpoint =
             "https://crt.sh/?q=" +
-            query +
+            encodeURIComponent("%." + domain) +
             "&output=json&exclude=expired";
 
         const { response, data } = await fetchData(
@@ -628,7 +517,7 @@ async function getCertificates(domain) {
             {
                 headers: {
                     Accept: "application/json",
-                    "User-Agent": "WEBGUARD/2.1 Certificate Intelligence"
+                    "User-Agent": "WEBGUARD/" + VERSION + " Certificate Intelligence"
                 }
             },
             "json",
@@ -652,27 +541,19 @@ async function getCertificates(domain) {
             };
         }
 
-        const certificates = data
-            .slice(0, 50)
-            .map(cert => {
-                const names = String(
-                    cert.name_value || ""
-                )
-                    .split(/\r?\n/)
-                    .map(name => name.trim().toLowerCase())
-                    .filter(Boolean);
+        const certificates = data.slice(0, 50).map(cert => ({
+            id: cert.id || null,
+            common_name: cert.common_name || null,
+            issuer: cert.issuer_name || null,
+            not_before: cert.not_before || null,
+            not_after: cert.not_after || null,
+            dns_names: String(cert.name_value || "")
+                .split(/\r?\n/)
+                .map(name => name.trim().toLowerCase())
+                .filter(Boolean)
+        }));
 
-                return {
-                    id: cert.id || null,
-                    common_name: cert.common_name || null,
-                    issuer: cert.issuer_name || null,
-                    not_before: cert.not_before || null,
-                    not_after: cert.not_after || null,
-                    dns_names: names
-                };
-            });
-
-        const discoveredDomains = new Set();
+        const discovered = new Set();
 
         for (const cert of certificates) {
             for (const name of cert.dns_names) {
@@ -680,10 +561,9 @@ async function getCertificates(domain) {
 
                 if (
                     clean === domain ||
-                    clean.endsWith("." + domain) ||
-                    clean === "*." + domain
+                    clean.endsWith("." + domain)
                 ) {
-                    discoveredDomains.add(clean);
+                    discovered.add(clean);
                 }
             }
         }
@@ -691,10 +571,11 @@ async function getCertificates(domain) {
         return {
             status: "success",
             source: "crt.sh",
+            queried_domain: domain,
             certificate_count: data.length,
             returned_certificate_count: certificates.length,
-            discovered_domain_count: discoveredDomains.size,
-            discovered_domains: [...discoveredDomains].slice(0, 100),
+            discovered_domain_count: discovered.size,
+            discovered_domains: [...discovered].slice(0, 100),
             certificates,
             duration_ms: Date.now() - started
         };
@@ -709,15 +590,12 @@ async function getCertificates(domain) {
 }
 
 // ======================================
-// GOOGLE SAFE BROWSING
+// THREAT PROVIDER 1: GOOGLE SAFE BROWSING
 // ======================================
 
 async function checkGoogleSafeBrowsing(url) {
     if (!GOOGLE_API_KEY) {
-        return {
-            status: "not_configured",
-            matches: []
-        };
+        return { status: "not_configured", matches: [] };
     }
 
     const started = Date.now();
@@ -727,32 +605,27 @@ async function checkGoogleSafeBrowsing(url) {
             "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=" +
             encodeURIComponent(GOOGLE_API_KEY);
 
-        const { response, data } = await fetchData(
-            endpoint,
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
+        const { response, data } = await fetchData(endpoint, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                client: {
+                    clientId: "webguard",
+                    clientVersion: VERSION
                 },
-                body: JSON.stringify({
-                    client: {
-                        clientId: "webguard",
-                        clientVersion: VERSION
-                    },
-                    threatInfo: {
-                        threatTypes: [
-                            "MALWARE",
-                            "SOCIAL_ENGINEERING",
-                            "UNWANTED_SOFTWARE",
-                            "POTENTIALLY_HARMFUL_APPLICATION"
-                        ],
-                        platformTypes: ["ANY_PLATFORM"],
-                        threatEntryTypes: ["URL"],
-                        threatEntries: [{ url }]
-                    }
-                })
-            }
-        );
+                threatInfo: {
+                    threatTypes: [
+                        "MALWARE",
+                        "SOCIAL_ENGINEERING",
+                        "UNWANTED_SOFTWARE",
+                        "POTENTIALLY_HARMFUL_APPLICATION"
+                    ],
+                    platformTypes: ["ANY_PLATFORM"],
+                    threatEntryTypes: ["URL"],
+                    threatEntries: [{ url }]
+                }
+            })
+        });
 
         if (!response.ok) {
             return {
@@ -764,9 +637,7 @@ async function checkGoogleSafeBrowsing(url) {
             };
         }
 
-        const matches = Array.isArray(data.matches)
-            ? data.matches
-            : [];
+        const matches = Array.isArray(data.matches) ? data.matches : [];
 
         return {
             status: "success",
@@ -786,15 +657,12 @@ async function checkGoogleSafeBrowsing(url) {
 }
 
 // ======================================
-// URLHAUS
+// THREAT PROVIDER 2: URLHAUS
 // ======================================
 
 async function checkURLhaus(url) {
     if (!URLHAUS_AUTH_KEY) {
-        return {
-            status: "not_configured",
-            matches: []
-        };
+        return { status: "not_configured", matches: [] };
     }
 
     const started = Date.now();
@@ -864,23 +732,120 @@ async function checkURLhaus(url) {
 }
 
 // ======================================
+// THREAT PROVIDER 3: VIRUSTOTAL
+// ======================================
+
+async function checkVirusTotal(url) {
+    if (!VIRUSTOTAL_API_KEY) {
+        return { status: "not_configured", matches: [] };
+    }
+
+    const started = Date.now();
+
+    try {
+        // VirusTotal v3 identifies a URL by its unpadded base64url form.
+        const id = Buffer.from(url).toString("base64url");
+
+        const { response, data } = await fetchData(
+            "https://www.virustotal.com/api/v3/urls/" + id,
+            {
+                headers: {
+                    Accept: "application/json",
+                    "x-apikey": VIRUSTOTAL_API_KEY
+                }
+            }
+        );
+
+        if (response.status === 404) {
+            return {
+                status: "success",
+                matches: [],
+                match_count: 0,
+                note: "URL has not been analysed by VirusTotal before.",
+                duration_ms: Date.now() - started
+            };
+        }
+
+        if (response.status === 429) {
+            return {
+                status: "unavailable",
+                reason: "VIRUSTOTAL_RATE_LIMITED",
+                http_status: 429,
+                matches: [],
+                duration_ms: Date.now() - started
+            };
+        }
+
+        if (!response.ok) {
+            return {
+                status: "unavailable",
+                reason: "VIRUSTOTAL_HTTP_ERROR",
+                http_status: response.status,
+                matches: [],
+                duration_ms: Date.now() - started
+            };
+        }
+
+        const stats = data?.data?.attributes?.last_analysis_stats;
+
+        if (!stats) {
+            return {
+                status: "unavailable",
+                reason: "VIRUSTOTAL_INVALID_RESPONSE",
+                matches: [],
+                duration_ms: Date.now() - started
+            };
+        }
+
+        const flagged = (stats.malicious || 0) + (stats.suspicious || 0);
+
+        const matches = flagged > 0
+            ? [{
+                malicious: stats.malicious || 0,
+                suspicious: stats.suspicious || 0,
+                harmless: stats.harmless || 0,
+                undetected: stats.undetected || 0,
+                last_analysis_date:
+                    data.data.attributes.last_analysis_date || null
+            }]
+            : [];
+
+        return {
+            status: "success",
+            stats,
+            matches,
+            match_count: matches.length,
+            duration_ms: Date.now() - started
+        };
+
+    } catch (error) {
+        return {
+            status: "unavailable",
+            reason: errorReason(error, "VIRUSTOTAL_REQUEST_FAILED"),
+            matches: [],
+            duration_ms: Date.now() - started
+        };
+    }
+}
+
+// ======================================
 // THREAT INTELLIGENCE AGGREGATION
 // ======================================
 
 async function getThreatIntelligence(url) {
-    const [google, urlhaus] = await Promise.all([
+    const [google, urlhaus, virustotal] = await Promise.all([
         checkGoogleSafeBrowsing(url),
-        checkURLhaus(url)
+        checkURLhaus(url),
+        checkVirusTotal(url)
     ]);
 
     const providers = {
         google_safe_browsing: google,
-        urlhaus
+        urlhaus,
+        virustotal
     };
 
-    const providerValues = Object.values(providers);
-
-    const configured = providerValues.filter(
+    const configured = Object.values(providers).filter(
         provider => provider.status !== "not_configured"
     );
 
@@ -888,11 +853,9 @@ async function getThreatIntelligence(url) {
         provider => provider.status === "success"
     );
 
-    const matches = configured.flatMap(provider => {
-        return Array.isArray(provider.matches)
-            ? provider.matches
-            : [];
-    });
+    const matches = configured.flatMap(provider =>
+        Array.isArray(provider.matches) ? provider.matches : []
+    );
 
     let status = "not_configured";
 
@@ -920,11 +883,7 @@ async function getThreatIntelligence(url) {
 
 function assessRisk(threatIntel) {
     const providers = Object.values(threatIntel.providers || {});
-
-    const successful = providers.filter(
-        provider => provider.status === "success"
-    );
-
+    const successful = providers.filter(p => p.status === "success");
     const matches = threatIntel.matches || [];
 
     if (matches.length > 0) {
@@ -972,7 +931,7 @@ function assessRisk(threatIntel) {
 }
 
 // ======================================
-// ROOT
+// ROUTES
 // ======================================
 
 app.get("/", (req, res) => {
@@ -984,10 +943,6 @@ app.get("/", (req, res) => {
     });
 });
 
-// ======================================
-// HEALTH
-// ======================================
-
 app.get("/api/health", (req, res) => {
     res.json({
         status: "healthy",
@@ -996,10 +951,6 @@ app.get("/api/health", (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
-
-// ======================================
-// MODULE STATUS
-// ======================================
 
 app.get("/api/status", (req, res) => {
     res.json({
@@ -1021,16 +972,16 @@ app.get("/api/status", (req, res) => {
                 ? "configured"
                 : "not_configured",
 
+            virustotal: VIRUSTOTAL_API_KEY
+                ? "configured"
+                : "not_configured",
+
             redirect_analysis: "disabled_pending_secure_fetch",
 
             risk_assessment: "operational"
         }
     });
 });
-
-// ======================================
-// API ANALYSIS
-// ======================================
 
 app.post("/api/analyze", scanLimiter, async (req, res) => {
     const started = Date.now();
@@ -1050,24 +1001,20 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
             });
         }
 
-        const [
-            dnsRecords,
-            rdap,
-            certificates,
-            threatIntel
-        ] = await Promise.all([
-            getDNSRecords(target.hostname),
-            getRDAP(target.hostname),
-            getCertificates(target.hostname),
-            getThreatIntelligence(target.url)
-        ]);
+        const [dnsRecords, rdap, certificates, threatIntel] =
+            await Promise.all([
+                getDNSRecords(target.hostname),
+                getRDAP(target.registrable),
+                getCertificates(target.registrable),
+                getThreatIntelligence(target.url)
+            ]);
 
-        const report = {
+        return res.json({
             platform: "WEBGUARD",
             version: VERSION,
 
             scan: {
-                id: require("node:crypto").randomUUID(),
+                id: crypto.randomUUID(),
                 timestamp: new Date().toISOString(),
                 status: "completed",
                 duration_ms: Date.now() - started
@@ -1077,6 +1024,7 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
                 submitted_url: url,
                 normalized_url: target.url,
                 domain: target.hostname,
+                registrable_domain: target.registrable,
                 protocol: target.protocol
             },
 
@@ -1086,9 +1034,7 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
             },
 
             registration: rdap,
-
             certificate_transparency: certificates,
-
             threat_intelligence: threatIntel,
 
             redirect_analysis: {
@@ -1103,21 +1049,17 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
                 "Certificate Transparency records do not establish that " +
                 "a hostname is currently active. Results depend on " +
                 "configured provider coverage and availability."
-        };
-
-        return res.json(report);
+        });
 
     } catch (error) {
         console.error("Analysis error:", error.message);
 
-        const status = error.message.includes("URL")
-            ? 400
-            : 500;
+        if (error instanceof ValidationError) {
+            return res.status(400).json({ error: error.message });
+        }
 
-        return res.status(status).json({
-            error: status === 400
-                ? error.message
-                : "An internal analysis error occurred."
+        return res.status(500).json({
+            error: "An internal analysis error occurred."
         });
     }
 });
@@ -1133,19 +1075,21 @@ app.use((err, req, res, next) => {
 
     console.error("Request error:", err.message);
 
-    const status = err.message === "Origin not allowed"
-        ? 403
-        : err.type === "entity.too.large"
-            ? 413
-            : 500;
+    let status = 500;
+    let message = "An internal server error occurred.";
 
-    res.status(status).json({
-        error: status === 403
-            ? "Origin not allowed."
-            : status === 413
-                ? "Request body is too large."
-                : "An internal server error occurred."
-    });
+    if (err.message === "Origin not allowed") {
+        status = 403;
+        message = "Origin not allowed.";
+    } else if (err.type === "entity.too.large") {
+        status = 413;
+        message = "Request body is too large.";
+    } else if (err.type === "entity.parse.failed") {
+        status = 400;
+        message = "Invalid JSON body.";
+    }
+
+    res.status(status).json({ error: message });
 });
 
 // ======================================
@@ -1153,10 +1097,5 @@ app.use((err, req, res, next) => {
 // ======================================
 
 app.listen(PORT, "0.0.0.0", () => {
-    console.log(
-        "WEBGUARD API v" +
-        VERSION +
-        " running on port " +
-        PORT
-    );
+    console.log("WEBGUARD API v" + VERSION + " running on port " + PORT);
 });
