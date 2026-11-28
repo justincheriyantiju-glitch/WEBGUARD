@@ -1,24 +1,22 @@
-<!DOCTYPE html>
-<html lang="en">
-
-<head>
+<!DOCTYPE html><html lang="en"><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#090b0a">
-
-<title>WEBGUARD — Know before you click.</title>
-
-<style>
+<meta name="theme-color" content="#090b0a"><meta name="description" content="WEBGUARD provides public domain intelligence through DNS, RDAP and Certificate Transparency data."><title>WEBGUARD — Know before you click.</title><style>
 
 :root {
     color-scheme: dark;
+
     --bg: #090b0a;
     --panel: #101512;
+    --panel2: #141b16;
     --line: #26332a;
+
     --text: #edf4ef;
     --muted: #91a096;
+
     --green: #8df0a5;
     --red: #ff8e8e;
+    --yellow: #f2d48b;
 }
 
 * {
@@ -27,15 +25,22 @@
 
 body {
     margin: 0;
-    background: radial-gradient(
-        ellipse at 50% -20%,
-        #17251b,
-        transparent 55%
-    ), var(--bg);
+
+    background:
+        radial-gradient(
+            ellipse at 50% -20%,
+            #17251b,
+            transparent 55%
+        ),
+        var(--bg);
 
     color: var(--text);
-
     font: 15px/1.55 system-ui, sans-serif;
+}
+
+button,
+input {
+    font: inherit;
 }
 
 .wrap {
@@ -44,11 +49,14 @@ body {
     padding: 30px 20px 70px;
 }
 
+/* HEADER */
+
 .top {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 15px;
+
     margin-bottom: 64px;
 }
 
@@ -62,11 +70,13 @@ body {
     color: var(--green);
 }
 
-.tag {
+.top-label {
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11px;
     letter-spacing: .08em;
 }
+
+/* HERO */
 
 .hero {
     max-width: 720px;
@@ -94,13 +104,19 @@ body {
     margin: 0 auto 26px;
 }
 
+/* SEARCH */
+
 .search {
     display: flex;
     gap: 10px;
+
     padding: 8px;
+
     border: 1px solid var(--line);
     border-radius: 15px;
+
     background: #0e130f;
+
     max-width: 760px;
     margin: auto;
 }
@@ -108,21 +124,29 @@ body {
 .search input {
     flex: 1;
     min-width: 0;
+
     background: transparent;
     border: 0;
     outline: 0;
+
     color: var(--text);
     padding: 12px;
-    font: inherit;
+}
+
+.search input::placeholder {
+    color: #718076;
 }
 
 .search button {
     border: 0;
     border-radius: 10px;
+
     background: var(--green);
     color: #07110a;
+
     font-weight: 800;
     padding: 0 22px;
+
     cursor: pointer;
 }
 
@@ -135,18 +159,28 @@ body {
     text-align: center;
     color: var(--muted);
     font-size: 12px;
+
     margin: 12px auto 42px;
     max-width: 760px;
+
+    overflow-wrap: anywhere;
 }
 
-.error {
+.notice.error {
     color: var(--red);
 }
+
+.notice.success {
+    color: var(--green);
+}
+
+/* MODULES */
 
 .grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 12px;
+
     margin-bottom: 34px;
 }
 
@@ -167,6 +201,8 @@ body {
     color: var(--muted);
 }
 
+/* OUTPUT */
+
 #output {
     display: none;
 }
@@ -176,6 +212,7 @@ body {
     justify-content: space-between;
     align-items: center;
     gap: 12px;
+
     margin: 30px 0 12px;
 }
 
@@ -187,10 +224,14 @@ body {
 .pill {
     font-size: 11px;
     color: var(--green);
+
     border: 1px solid #35563d;
     border-radius: 99px;
+
     padding: 4px 9px;
 }
+
+/* SUMMARY */
 
 .summary {
     display: grid;
@@ -199,15 +240,17 @@ body {
 }
 
 .metric {
-    background: #141b16;
+    background: var(--panel2);
     border: 1px solid var(--line);
     border-radius: 12px;
+
     padding: 14px;
     min-width: 0;
 }
 
 .metric label {
     display: block;
+
     color: var(--muted);
     font-size: 11px;
     text-transform: uppercase;
@@ -219,6 +262,8 @@ body {
     overflow-wrap: anywhere;
     margin-top: 5px;
 }
+
+/* CARDS */
 
 .card {
     margin: 10px 0;
@@ -233,6 +278,7 @@ body {
     display: grid;
     grid-template-columns: 150px minmax(0, 1fr);
     gap: 8px;
+
     padding: 8px 0;
     border-top: 1px solid #202a23;
 }
@@ -255,11 +301,18 @@ body {
 
 .tagitem {
     font-size: 11px;
+
     background: #1a261d;
     border: 1px solid #2d4432;
     border-radius: 7px;
+
     padding: 4px 7px;
     overflow-wrap: anywhere;
+}
+
+.empty {
+    color: var(--muted);
+    font-size: 12px;
 }
 
 details {
@@ -275,29 +328,40 @@ summary {
 pre {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+
     background: #080c09;
     border: 1px solid var(--line);
+
     padding: 12px;
     border-radius: 9px;
+
     font-size: 11px;
     color: #c4d4c8;
+
     max-height: 450px;
     overflow: auto;
 }
 
+/* FOOTER */
+
 footer {
     border-top: 1px solid var(--line);
+
     margin-top: 50px;
     padding-top: 20px;
+
     color: var(--muted);
     font-size: 12px;
+
     display: flex;
     justify-content: space-between;
     gap: 15px;
     flex-wrap: wrap;
 }
 
-@media(max-width:650px) {
+/* MOBILE */
+
+@media(max-width: 650px) {
 
     .wrap {
         padding: 20px 14px 50px;
@@ -323,158 +387,163 @@ footer {
     .kv {
         grid-template-columns: 110px minmax(0, 1fr);
     }
+
 }
 
-</style>
-</head>
+</style></head><body><div class="wrap"><header class="top"><div class="brand">
+    WEB<span>GUARD</span>
+</div>
 
-<body>
+<div class="top-label">
+    OPEN-SOURCE DOMAIN OSINT
+</div>
 
-<div class="wrap">
+</header><main><section class="hero"><div class="eyebrow">
+    DOMAIN INTELLIGENCE
+</div>
 
-<header class="top">
+<h1>Know before you click.</h1>
 
-    <div class="brand">
-        WEB<span>GUARD</span>
-    </div>
+<p>
+    Explore publicly available domain information
+    from DNS records, registration data and
+    Certificate Transparency logs.
+</p>
 
-    <div class="tag">
-        OPEN-SOURCE DOMAIN OSINT
-    </div>
+<form class="search" id="scanForm">
 
-</header>
+    <input
+        id="target"
+        type="text"
+        autocomplete="url"
+        placeholder="Enter a domain or URL — example.com"
+        aria-label="Domain or URL"
+        required
+    >
 
-<main>
+    <button id="scanButton" type="submit">
+        Explore domain ↗
+    </button>
 
-<section class="hero">
+</form>
 
-    <div class="eyebrow">
-        DOMAIN INTELLIGENCE
-    </div>
+<div class="notice" id="message" role="status" aria-live="polite">
+    OSINT metadata only. No threat verdicts,
+    security scoring or target-site fetching.
+</div>
 
-    <h1>Know before you click.</h1>
+</section><section class="grid"><div class="tile">
+    <strong>DNS intelligence</strong>
+    <small>A, AAAA, CNAME, MX, NS and TXT records</small>
+</div>
 
-    <p>
-        Explore publicly available domain information
-        from DNS records, registration data and
-        Certificate Transparency logs.
-    </p>
+<div class="tile">
+    <strong>Domain registration</strong>
+    <small>RDAP events, status codes and nameservers</small>
+</div>
 
-    <form class="search" id="scanForm">
+<div class="tile">
+    <strong>Certificate Transparency</strong>
+    <small>Public certificate records and listed names</small>
+</div>
 
-        <input
-            id="target"
-            autocomplete="url"
-            placeholder="Enter a domain or URL — example.com"
-            aria-label="Domain or URL"
-            required
-        >
+</section><section id="output"><div class="section-head">
+    <h2>Domain report</h2>
+    <span class="pill">OSINT REPORT</span>
+</div>
 
-        <button id="scanButton" type="submit">
-            Explore domain ↗
-        </button>
+<div class="summary" id="summary"></div>
 
-    </form>
+<div class="card">
+    <h3>DNS intelligence</h3>
+    <div id="dns"></div>
+</div>
 
-    <div class="notice" id="message" role="status">
-        OSINT metadata only. No threat verdicts,
-        security scoring or target-site fetching.
-    </div>
+<div class="card">
+    <h3>Registration data · RDAP</h3>
+    <div id="rdap"></div>
+</div>
 
-</section>
+<div class="card">
+    <h3>Certificate Transparency</h3>
+    <div id="ct"></div>
+</div>
 
-<section class="grid">
+<div class="card">
 
-    <div class="tile">
-        <strong>DNS intelligence</strong>
-        <small>A, AAAA, CNAME, MX, NS and TXT records</small>
-    </div>
+    <h3>Scope and limitations</h3>
 
-    <div class="tile">
-        <strong>Domain registration</strong>
-        <small>RDAP events, status codes and nameservers</small>
-    </div>
+    <div id="limits"></div>
 
-    <div class="tile">
-        <strong>Certificate Transparency</strong>
-        <small>Public certificate records and listed names</small>
-    </div>
-
-</section>
-
-<section id="output">
-
-    <div class="section-head">
-        <h2>Domain report</h2>
-        <span class="pill">OSINT REPORT</span>
-    </div>
-
-    <div class="summary" id="summary"></div>
-
-    <div class="card">
-        <h3>DNS intelligence</h3>
-        <div id="dns"></div>
-    </div>
-
-    <div class="card">
-        <h3>Registration data · RDAP</h3>
-        <div id="rdap"></div>
-    </div>
-
-    <div class="card">
-        <h3>Certificate Transparency</h3>
-        <div id="ct"></div>
-    </div>
-
-    <div class="card">
-        <h3>Scope and limitations</h3>
-
-        <div id="limits"></div>
-
-        <details>
-            <summary>View complete JSON report</summary>
-            <pre id="raw"></pre>
-        </details>
-    </div>
-
-</section>
-
-</main>
-
-<footer>
-    <span>WEBGUARD · v3.0.0 · OSINT ONLY</span>
-    <span>Know the data. Understand its limits.</span>
-</footer>
+    <details>
+        <summary>View complete JSON report</summary>
+        <pre id="raw"></pre>
+    </details>
 
 </div>
 
-<script>
+</section></main><footer><span>WEBGUARD · v3.0.0 · OSINT ONLY</span>
 
-const API_BASE =
-    "https://webguard-api.de.deplexo.com";
+<span>Know the data. Understand its limits.</span>
+
+</footer></div><script>
+
+// ==========================================
+// WEBGUARD v3.0.0
+// OSINT-ONLY DUAL BACKEND ARCHITECTURE
+// ==========================================
+
+// Backend priority is intentional.
+// Deplexo is always attempted first.
+
+const BACKENDS = [
+    {
+        name: "Deplexo",
+        url: "https://webguard-api.de.deplexo.com"
+    },
+    {
+        name: "Hostless",
+        url: "https://webguard-api-secondary.hostless.app"
+    }
+];
+
+// Allow time for DNS, RDAP and CT requests.
+
+const REQUEST_TIMEOUT = 25000;
 
 const $ = id => document.getElementById(id);
 
-const esc = value =>
-    String(value ?? "—").replace(/[&<>"']/g, c => ({
+// ==========================================
+// HTML ESCAPING
+// ==========================================
+
+function esc(value) {
+
+    return String(value ?? "—").replace(/[&<>"']/g, char => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
         '"': "&quot;",
         "'": "&#39;"
-    }[c]));
+    }[char]));
 
-const kv = (key, value) => `
-    <div class="kv">
-        <div class="key">${esc(key)}</div>
-        <div class="value">${esc(value)}</div>
-    </div>
-`;
+}
+
+function kv(key, value) {
+
+    return `
+        <div class="kv">
+            <div class="key">${esc(key)}</div>
+            <div class="value">${esc(value)}</div>
+        </div>
+    `;
+
+}
 
 function list(values) {
 
     if (!Array.isArray(values) || !values.length) {
-        return '<span class="key">No records returned</span>';
+        return '<span class="empty">No records returned</span>';
     }
 
     return `
@@ -490,30 +559,196 @@ function list(values) {
             `).join("")}
         </div>
     `;
+
 }
 
-// ----------------------------------
+// ==========================================
+// BACKEND REQUEST
+// ==========================================
+
+async function requestBackend(backend, target) {
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        REQUEST_TIMEOUT
+    );
+
+    try {
+
+        const response = await fetch(
+            backend.url + "/api/analyze",
+            {
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    url: target
+                }),
+
+                signal: controller.signal
+            }
+        );
+
+        let data;
+
+        try {
+            data = await response.json();
+        } catch {
+            throw new Error(
+                "Invalid JSON response from " + backend.name
+            );
+        }
+
+        if (!response.ok) {
+
+            const error = new Error(
+                data.error ||
+                `${backend.name} returned HTTP ${response.status}`
+            );
+
+            error.status = response.status;
+
+            throw error;
+        }
+
+        // Check the expected API response structure.
+
+        if (
+            !data ||
+            !data.target ||
+            !data.dns ||
+            !data.rdap ||
+            !data.certificate_transparency
+        ) {
+
+            throw new Error(
+                backend.name + " returned an incomplete OSINT report."
+            );
+
+        }
+
+        return data;
+
+    } catch (error) {
+
+        if (error.name === "AbortError") {
+
+            throw new Error(
+                backend.name + " request timed out."
+            );
+
+        }
+
+        throw error;
+
+    } finally {
+
+        clearTimeout(timeout);
+
+    }
+
+}
+
+// ==========================================
+// AUTOMATIC FAILOVER ENGINE
+// ==========================================
+
+async function analyzeWithFailover(target) {
+
+    const failures = [];
+
+    for (let index = 0; index < BACKENDS.length; index++) {
+
+        const backend = BACKENDS[index];
+
+        try {
+
+            const data = await requestBackend(
+                backend,
+                target
+            );
+
+            return {
+                data: data,
+                backend: backend.name,
+                failoverUsed: index > 0
+            };
+
+        } catch (error) {
+
+            failures.push({
+                backend: backend.name,
+                message: error.message
+            });
+
+            console.warn(
+                `[WEBGUARD] ${backend.name} failed:`,
+                error.message
+            );
+
+            // Retry another backend for network errors,
+            // timeouts, server errors and rate limiting.
+            //
+            // Do not retry ordinary client errors such
+            // as invalid input or unsupported requests.
+
+            if (
+                error.status &&
+                error.status < 500 &&
+                error.status !== 408 &&
+                error.status !== 429
+            ) {
+
+                throw error;
+
+            }
+
+        }
+
+    }
+
+    throw new Error(
+        "All WEBGUARD backends are unavailable. " +
+        failures.map(item =>
+            `${item.backend}: ${item.message}`
+        ).join(" | ")
+    );
+
+}
+
+// ==========================================
 // DNS RENDERER
-// ----------------------------------
+// ==========================================
 
 function renderDns(data) {
 
     let html = "";
 
-    for (const type of [
+    const types = [
         "A",
         "AAAA",
         "CNAME",
         "MX",
         "NS",
         "TXT"
-    ]) {
+    ];
+
+    for (const type of types) {
 
         html += `
             <div class="kv">
-                <div class="key">${type}</div>
+
+                <div class="key">
+                    ${type}
+                </div>
 
                 <div class="value">
+
                     ${list(data.records?.[type])}
 
                     ${
@@ -521,22 +756,27 @@ function renderDns(data) {
                             ? `<div class="key">${esc(data.notes[type])}</div>`
                             : ""
                     }
+
                 </div>
+
             </div>
         `;
+
     }
 
     html += kv(
         "Resolved addresses",
-        (data.addresses || []).join(", ") || "No address returned"
+        (data.addresses || []).join(", ") ||
+        "No address returned"
     );
 
     $("dns").innerHTML = html;
+
 }
 
-// ----------------------------------
+// ==========================================
 // RDAP RENDERER
-// ----------------------------------
+// ==========================================
 
 function renderRdap(data) {
 
@@ -544,39 +784,59 @@ function renderRdap(data) {
 
         $("rdap").innerHTML =
             kv("Status", "Unavailable") +
-            kv("Details", data.note || "No RDAP data returned.");
+            kv(
+                "Details",
+                data.note || "No RDAP data returned."
+            );
 
         return;
+
     }
 
-    let html =
-        kv("Domain", data.ldh_name) +
-        kv("Handle", data.handle) +
-        kv("Status codes", (data.status_codes || []).join(", ")) +
-        kv("Nameservers", (data.nameservers || []).join(", "));
+    let html = "";
+
+    html += kv("Domain", data.ldh_name);
+    html += kv("Handle", data.handle);
+
+    html += kv(
+        "Status codes",
+        (data.status_codes || []).join(", ")
+    );
+
+    html += kv(
+        "Nameservers",
+        (data.nameservers || []).join(", ")
+    );
 
     html += `
         <div class="kv">
-            <div class="key">Registration events</div>
+
+            <div class="key">
+                Registration events
+            </div>
 
             <div class="value">
+
                 ${
                     (data.events || []).map(event =>
                         `${esc(event.action)}: ${esc(event.date)}`
                     ).join("<br>") || "None listed"
                 }
+
             </div>
+
         </div>
     `;
 
     html += kv("RDAP source", data.source);
 
     $("rdap").innerHTML = html;
+
 }
 
-// ----------------------------------
+// ==========================================
 // CERTIFICATE TRANSPARENCY RENDERER
-// ----------------------------------
+// ==========================================
 
 function renderCt(data) {
 
@@ -584,24 +844,42 @@ function renderCt(data) {
 
         $("ct").innerHTML =
             kv("Status", "Unavailable") +
-            kv("Details", data.note || "No CT data returned.");
+            kv(
+                "Details",
+                data.note || "No CT data returned."
+            );
 
         return;
+
     }
 
-    let html =
-        kv("Certificates returned", data.returned_certificate_count) +
-        kv("Names discovered", data.discovered_domain_count);
+    let html = "";
+
+    html += kv(
+        "Certificates returned",
+        data.returned_certificate_count
+    );
+
+    html += kv(
+        "Names discovered",
+        data.discovered_domain_count
+    );
 
     html += `
         <div class="kv">
-            <div class="key">Discovered names</div>
+
+            <div class="key">
+                Discovered names
+            </div>
+
             <div class="value">
                 ${list(data.discovered_domains)}
             </div>
+
         </div>
 
         <details>
+
             <summary>
                 Certificate records (${(data.certificates || []).length})
             </summary>
@@ -611,6 +889,7 @@ function renderCt(data) {
 
         html += `
             <div class="kv">
+
                 <div class="key">
                     Certificate #${esc(cert.id)}
                 </div>
@@ -621,21 +900,92 @@ function renderCt(data) {
                     ${kv("Issuer", cert.issuer)}
                     ${kv("Valid from", cert.not_before)}
                     ${kv("Valid until", cert.not_after)}
-                    ${kv("DNS names", (cert.dns_names || []).join(", "))}
+
+                    ${kv(
+                        "DNS names",
+                        (cert.dns_names || []).join(", ")
+                    )}
 
                 </div>
+
             </div>
         `;
+
     }
 
     html += "</details>";
 
     $("ct").innerHTML = html;
+
 }
 
-// ----------------------------------
-// SCAN FORM
-// ----------------------------------
+// ==========================================
+// REPORT RENDERER
+// ==========================================
+
+function renderReport(result) {
+
+    const data = result.data;
+
+    // Summary
+
+    const metrics = [
+        ["Hostname", data.target.hostname],
+        ["Registrable domain", data.target.domain],
+        ["Duration", data.duration_ms + " ms"],
+        ["Backend", result.backend],
+        ["API version", data.version || "3.0.0"]
+    ];
+
+    $("summary").innerHTML = metrics.map(([key, value]) => `
+        <div class="metric">
+
+            <label>
+                ${esc(key)}
+            </label>
+
+            <strong>
+                ${esc(value)}
+            </strong>
+
+        </div>
+    `).join("");
+
+    // OSINT modules
+
+    renderDns(data.dns || {});
+    renderRdap(data.rdap || {});
+
+    renderCt(
+        data.certificate_transparency || {}
+    );
+
+    // Limitations
+
+    const limitations =
+        data.interpretation?.limitations || [];
+
+    $("limits").innerHTML = limitations.length
+        ? limitations.map(note =>
+            kv("Note", note)
+          ).join("")
+        : kv(
+            "Information",
+            "No additional limitations were returned by the API."
+        );
+
+    // Raw JSON
+
+    $("raw").textContent =
+        JSON.stringify(data, null, 2);
+
+    $("output").style.display = "block";
+
+}
+
+// ==========================================
+// SEARCH FORM
+// ==========================================
 
 $("scanForm").addEventListener("submit", async event => {
 
@@ -644,9 +994,9 @@ $("scanForm").addEventListener("submit", async event => {
     const button = $("scanButton");
     const message = $("message");
 
-    const value = $("target").value.trim();
+    const target = $("target").value.trim();
 
-    if (!value) return;
+    if (!target) return;
 
     button.disabled = true;
     button.textContent = "Collecting…";
@@ -654,82 +1004,64 @@ $("scanForm").addEventListener("submit", async event => {
     message.className = "notice";
 
     message.textContent =
-        "Querying public DNS, RDAP and Certificate Transparency sources…";
+        "Connecting to primary backend: Deplexo…";
 
     $("output").style.display = "none";
 
     try {
 
-        const response = await fetch(
-            API_BASE + "/api/analyze",
-            {
-                method: "POST",
+        // Deplexo first, Hostless if necessary.
 
-                headers: {
-                    "Content-Type": "application/json"
-                },
+        const result = await analyzeWithFailover(target);
 
-                body: JSON.stringify({
-                    url: value
-                })
-            }
-        );
+        // Display the report.
 
-        const data = await response.json();
+        renderReport(result);
 
-        if (!response.ok) {
-            throw new Error(
-                data.error || `Request failed (${response.status})`
-            );
+        // Status message.
+
+        if (result.failoverUsed) {
+
+            message.className = "notice success";
+
+            message.textContent =
+                "Deplexo was unavailable. " +
+                "Automatically switched to Hostless. " +
+                "OSINT report generated successfully.";
+
+        } else {
+
+            message.className = "notice success";
+
+            message.textContent =
+                "Report generated through Deplexo at " +
+                new Date(
+                    result.data.generated_at || Date.now()
+                ).toLocaleString() +
+                ". Public metadata only.";
+
         }
-
-        // SUMMARY
-
-        $("summary").innerHTML = [
-            ["Hostname", data.target.hostname],
-            ["Registrable domain", data.target.domain],
-            ["Duration", data.duration_ms + " ms"]
-        ].map(([key, value]) => `
-            <div class="metric">
-                <label>${esc(key)}</label>
-                <strong>${esc(value)}</strong>
-            </div>
-        `).join("");
-
-        // MODULES
-
-        renderDns(data.dns || {});
-        renderRdap(data.rdap || {});
-        renderCt(data.certificate_transparency || {});
-
-        $("limits").innerHTML =
-            (data.interpretation?.limitations || [])
-                .map(note => kv("Note", note))
-                .join("");
-
-        $("raw").textContent =
-            JSON.stringify(data, null, 2);
-
-        $("output").style.display = "block";
-
-        message.textContent =
-            `Report generated ${new Date(data.generated_at).toLocaleString()}. Public metadata only — not a trust or safety verdict.`;
 
     } catch (error) {
 
         message.className = "notice error";
 
         message.textContent =
-            error.message || "Could not complete report.";
+            error.message ||
+            "Unable to generate the OSINT report.";
+
+        console.error("[WEBGUARD]", error);
 
     } finally {
 
         button.disabled = false;
-        button.textContent = "Explore domain ↗";
+
+        button.textContent =
+            "Explore domain ↗";
+
     }
+
 });
 
-</script>
-
-</body>
+</script></body>
     </html>
