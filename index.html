@@ -4,27 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<meta name="theme-color" content="#090d12">
-<meta name="description" content="WEBGUARD — Open-source threat intelligence and OSINT platform. Know before you click.">
+<meta name="theme-color" content="#080b0e">
+<meta name="description" content="WEBGUARD — Open-source threat intelligence. Know before you click.">
 
-<title>WEBGUARD — Threat Intelligence</title>
+<title>WEBGUARD — Digital Intelligence</title>
 
 <style>
-
-/* =========================
-   1. GLOBAL
-========================= */
-
 :root {
-    --bg: #090d12;
-    --surface: #101720;
-    --surface2: #151f2b;
-    --border: #253242;
-    --text: #edf2f7;
-    --muted: #8493a5;
-    --accent: #48dfa0;
-    --red: #ff6666;
-    --yellow: #ffc66d;
+    --bg: #080b0e;
+    --surface: #101519;
+    --surface-hover: #151d21;
+    --border: rgba(255,255,255,.075);
+    --text: #f3f6f4;
+    --muted: #89958f;
+    --green: #72e6aa;
+    --green-dim: rgba(114,230,170,.1);
+    --radius: 18px;
 }
 
 * {
@@ -33,712 +28,748 @@
     box-sizing: border-box;
 }
 
-body {
-    background: var(--bg);
-    color: var(--text);
-    font-family: Inter, Arial, sans-serif;
-    min-height: 100vh;
+html {
+    scroll-behavior: smooth;
 }
 
-/* =========================
-   2. NAVIGATION
-========================= */
+body {
+    background:
+        radial-gradient(ellipse at 50% -20%, #17251f 0%, transparent 48%),
+        var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont,
+                 "Segoe UI", sans-serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+}
+
+button, input {
+    font: inherit;
+}
+
+/* NAVIGATION */
 
 header {
-    height: 75px;
-    padding: 0 7%;
+    height: 76px;
+    padding: 0 8%;
     display: flex;
-    align-items: center;
     justify-content: space-between;
+    align-items: center;
     border-bottom: 1px solid var(--border);
-    background: #0b1119;
+    background: rgba(8,11,14,.78);
+    backdrop-filter: blur(22px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
 .logo {
-    font-size: 23px;
-    font-weight: 850;
+    font-size: 19px;
+    font-weight: 750;
     letter-spacing: 2px;
 }
 
 .logo span {
-    color: var(--accent);
+    color: var(--green);
 }
 
-.nav-status {
+.nav-right {
+    display: flex;
+    align-items: center;
+    gap: 24px;
     color: var(--muted);
     font-size: 12px;
 }
 
-.online-dot {
-    display: inline-block;
+.status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.status-dot {
     height: 7px;
     width: 7px;
-    background: var(--accent);
+    background: var(--green);
     border-radius: 50%;
-    margin-right: 7px;
+    box-shadow: 0 0 12px rgba(114,230,170,.5);
 }
 
-/* =========================
-   3. MAIN HERO
-========================= */
+/* MAIN */
 
 main {
-    width: min(1050px, 90%);
-    margin: 75px auto;
+    width: min(1080px, 88%);
+    margin: auto;
 }
+
+/* HERO */
 
 .hero {
     text-align: center;
-    margin-bottom: 45px;
+    padding: 115px 0 75px;
 }
 
 .eyebrow {
-    color: var(--accent);
+    color: var(--green);
     font-size: 11px;
-    font-weight: bold;
+    font-weight: 650;
     letter-spacing: 3px;
-    margin-bottom: 20px;
+    margin-bottom: 27px;
 }
 
 h1 {
-    font-size: clamp(36px, 7vw, 64px);
-    letter-spacing: -2px;
-    line-height: 1.1;
+    font-size: clamp(45px, 8vw, 82px);
+    line-height: 1.04;
+    letter-spacing: -4px;
+    font-weight: 650;
 }
 
 h1 span {
-    color: var(--accent);
+    color: var(--green);
 }
 
-.hero p {
+.hero-description {
+    max-width: 490px;
+    margin: 25px auto 0;
     color: var(--muted);
-    margin-top: 18px;
-    line-height: 1.8;
     font-size: 15px;
+    line-height: 1.9;
 }
 
-/* =========================
-   4. SCANNER
-========================= */
+/* SCANNER */
 
 .scanner {
-    max-width: 780px;
-    margin: auto;
-    background: var(--surface);
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 32px;
+    background: linear-gradient(
+        145deg,
+        rgba(255,255,255,.045),
+        rgba(255,255,255,.012)
+    );
     border: 1px solid var(--border);
-    border-radius: 15px;
-    padding: 28px;
+    border-radius: 22px;
+    box-shadow: 0 25px 80px rgba(0,0,0,.2);
+}
+
+.scanner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
 }
 
 .scanner h2 {
     font-size: 18px;
-    margin-bottom: 9px;
+    font-weight: 600;
 }
 
-.description {
-    color: var(--muted);
+.scanner-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: var(--green);
+    background: var(--green-dim);
+    padding: 8px 11px;
+    border-radius: 30px;
+}
+
+.scanner-description {
     font-size: 13px;
-    margin-bottom: 22px;
+    color: var(--muted);
+    margin-bottom: 19px;
 }
 
-.input-row {
+.input-box {
     display: flex;
-    gap: 10px;
+    padding: 6px;
+    gap: 8px;
+    background: #080d10;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    transition: border .2s;
+}
+
+.input-box:focus-within {
+    border-color: rgba(114,230,170,.55);
 }
 
 input {
     flex: 1;
     min-width: 0;
-    padding: 16px;
-    background: #080e15;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: white;
-    font-size: 14px;
+    padding: 14px;
+    border: none;
     outline: none;
+    color: var(--text);
+    background: transparent;
+    font-size: 14px;
 }
 
-input:focus {
-    border-color: var(--accent);
+input::placeholder {
+    color: #66716c;
 }
 
 button {
-    padding: 15px 23px;
-    background: var(--accent);
-    color: #06130d;
+    padding: 13px 20px;
     border: none;
-    border-radius: 8px;
-    font-weight: bold;
+    border-radius: 9px;
+    background: var(--green);
+    color: #07130c;
+    font-weight: 650;
+    font-size: 13px;
     cursor: pointer;
-    transition: 0.2s;
+    transition: .2s;
 }
 
 button:hover {
-    opacity: 0.85;
+    background: #92f2bd;
+    transform: translateY(-1px);
 }
 
 button:disabled {
-    opacity: 0.5;
+    opacity: .5;
     cursor: wait;
+    transform: none;
 }
 
-.hint {
-    color: var(--muted);
-    font-size: 11px;
+.input-hint {
     margin-top: 15px;
+    font-size: 11px;
+    color: var(--muted);
 }
 
-/* =========================
-   5. RESULTS
-========================= */
+/* RESULTS */
 
 #results {
     display: none;
     margin-top: 25px;
 }
 
-.result-header {
+.result-heading {
     padding: 20px;
-    background: var(--surface2);
+    border-radius: 12px;
+    background: #0b1110;
     border: 1px solid var(--border);
-    border-radius: 10px;
-    margin-bottom: 15px;
     overflow-wrap: anywhere;
 }
 
-.result-header h3 {
-    margin-bottom: 12px;
+.result-heading h3 {
+    font-size: 15px;
+    margin-bottom: 10px;
+}
+
+.result-heading p {
+    color: var(--muted);
+    font-size: 13px;
 }
 
 .result-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px;
+    margin-top: 12px;
 }
 
 .result-card {
+    padding: 19px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 18px;
+    border-radius: 12px;
     overflow-wrap: anywhere;
 }
 
 .result-card h4 {
-    font-size: 12px;
     color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1.3px;
     margin-bottom: 12px;
 }
 
 .result-card p {
-    font-size: 14px;
+    font-size: 13px;
     line-height: 1.6;
 }
 
-.pending {
-    color: var(--yellow);
-}
-
 .success {
-    color: var(--accent);
+    color: var(--green);
 }
 
 .error {
-    color: var(--red);
+    color: #ff8585;
 }
 
-.note {
-    margin-top: 15px;
-    padding: 15px;
-    border: 1px solid var(--border);
-    border-radius: 9px;
+.pending {
+    color: #e9c77e;
+}
+
+.notice {
+    margin-top: 13px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: 11px;
     line-height: 1.7;
 }
 
-/* =========================
-   6. INTELLIGENCE MODULES
-========================= */
+/* SECTION HEADINGS */
 
-.section-title {
-    margin-top: 85px;
-    margin-bottom: 25px;
+.section {
+    margin-top: 115px;
 }
 
-.section-title h2 {
-    font-size: 23px;
+.section-heading {
+    margin-bottom: 30px;
 }
 
-.section-title p {
+.section-heading .eyebrow {
+    margin-bottom: 12px;
+}
+
+.section-heading h2 {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -1px;
+}
+
+.section-heading p {
+    margin-top: 11px;
     color: var(--muted);
-    margin-top: 9px;
     font-size: 13px;
+    line-height: 1.8;
 }
+
+/* MODULES */
 
 .modules {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 15px;
+    gap: 13px;
 }
 
 .module {
-    padding: 22px;
-    background: var(--surface);
+    min-height: 180px;
+    padding: 25px;
     border: 1px solid var(--border);
-    border-radius: 11px;
+    border-radius: var(--radius);
+    background: rgba(255,255,255,.018);
+    transition: .25s;
+}
+
+.module:hover {
+    background: var(--surface-hover);
+    border-color: rgba(114,230,170,.25);
+    transform: translateY(-3px);
+}
+
+.module-number {
+    color: var(--green);
+    font-size: 11px;
+    letter-spacing: 1px;
+    margin-bottom: 24px;
 }
 
 .module h3 {
-    font-size: 14px;
-    margin-bottom: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 11px;
 }
 
 .module p {
     color: var(--muted);
     font-size: 12px;
-    line-height: 1.7;
+    line-height: 1.8;
 }
 
 .module-status {
     display: inline-block;
-    margin-top: 17px;
-    color: var(--yellow);
-    font-size: 10px;
-    letter-spacing: 1px;
-    font-weight: bold;
+    margin-top: 18px;
+    font-size: 9px;
+    letter-spacing: 1.2px;
+    color: #e9c77e;
 }
 
-/* =========================
-   7. FOOTER
-========================= */
+/* FOOTER */
 
 footer {
-    margin-top: 100px;
-    padding: 30px 15px;
-    text-align: center;
+    margin-top: 120px;
+    padding: 35px 8%;
     border-top: 1px solid var(--border);
-    color: var(--muted);
-    font-size: 11px;
-    line-height: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
 }
 
-/* =========================
-   8. RESPONSIVE
-========================= */
+.footer-logo {
+    font-size: 14px;
+    font-weight: 750;
+    letter-spacing: 1.5px;
+}
 
-@media (max-width: 650px) {
+.footer-logo span {
+    color: var(--green);
+}
 
+footer p {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+/* RESPONSIVE */
+
+@media(max-width: 750px) {
     header {
-        padding: 0 5%;
+        padding: 0 6%;
     }
 
     main {
-        margin-top: 50px;
+        width: 90%;
     }
 
-    .input-row {
+    .hero {
+        padding: 85px 0 55px;
+    }
+
+    h1 {
+        letter-spacing: -2px;
+    }
+
+    .modules {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    footer {
         flex-direction: column;
+        text-align: center;
+    }
+}
+
+@media(max-width: 500px) {
+    .nav-right {
+        font-size: 10px;
     }
 
-    .result-grid {
-        grid-template-columns: 1fr;
+    .scanner {
+        padding: 21px;
+    }
+
+    .scanner-top {
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .input-box {
+        flex-direction: column;
+        background: transparent;
+        border: none;
+        padding: 0;
+    }
+
+    input {
+        background: #080d10;
+        border: 1px solid var(--border);
+        border-radius: 9px;
+        min-height: 52px;
+    }
+
+    button {
+        min-height: 48px;
     }
 
     .modules {
         grid-template-columns: 1fr;
     }
 
-    .scanner {
-        padding: 20px;
+    .result-grid {
+        grid-template-columns: 1fr;
     }
 
-    .nav-status {
-        font-size: 10px;
+    .section {
+        margin-top: 85px;
     }
 }
-
 </style>
 </head>
 
 <body>
 
-<!-- NAVIGATION -->
-
 <header>
+    <div class="logo">WEB<span>GUARD</span></div>
 
-    <div class="logo">
-        WEB<span>GUARD</span>
+    <div class="nav-right">
+        <div class="status">
+            <span class="status-dot"></span>
+            <span>INTELLIGENCE PLATFORM</span>
+        </div>
     </div>
-
-    <div class="nav-status">
-        <span class="online-dot"></span>
-        THREAT INTELLIGENCE
-    </div>
-
 </header>
-
-
-<!-- MAIN CONTENT -->
 
 <main>
 
     <section class="hero">
-
-        <div class="eyebrow">
-            OPEN-SOURCE SECURITY INTELLIGENCE
-        </div>
+        <div class="eyebrow">DIGITAL SECURITY INTELLIGENCE</div>
 
         <h1>
             Know before<br>
             <span>you click.</span>
         </h1>
 
-        <p>
-            Investigate websites. Analyse domains.<br>
-            Discover potential online threats.
+        <p class="hero-description">
+            A clearer view of the digital world.
+            Investigate websites, examine domains
+            and discover potential online threats.
         </p>
-
     </section>
-
-
-    <!-- URL SCANNER -->
 
     <section class="scanner">
 
-        <h2>Website Intelligence</h2>
-
-        <p class="description">
-            Enter a URL to begin your investigation.
-        </p>
-
-        <div class="input-row">
-
-            <input
-                type="text"
-                id="urlInput"
-                placeholder="https://example.com"
-                autocomplete="url"
-                spellcheck="false"
-            >
-
-            <button id="scanButton" onclick="analyseURL()">
-                Analyse URL
-            </button>
-
+        <div class="scanner-top">
+            <h2>Website investigation</h2>
+            <span class="scanner-label">WEB ANALYSIS</span>
         </div>
 
-        <p class="hint">
-            Supports HTTP and HTTPS URLs.
+        <p class="scanner-description">
+            Enter a website address to begin an investigation.
         </p>
 
-        <!-- RESULTS -->
+        <form id="scanForm">
+            <div class="input-box">
+                <input
+                    type="url"
+                    id="urlInput"
+                    placeholder="https://example.com"
+                    autocomplete="url"
+                    spellcheck="false"
+                    required
+                >
+
+                <button type="submit" id="scanButton">
+                    Analyse website
+                </button>
+            </div>
+        </form>
+
+        <p class="input-hint">
+            HTTP and HTTPS addresses supported.
+        </p>
 
         <section id="results" aria-live="polite">
 
-            <div class="result-header">
-
-                <h3>Investigation Report</h3>
-
-                <p id="domainResult"></p>
-
+            <div class="result-heading">
+                <h3>Investigation status</h3>
+                <p id="domainResult">Waiting for input</p>
             </div>
 
             <div class="result-grid">
 
                 <div class="result-card">
                     <h4>URL STATUS</h4>
-                    <p id="urlStatus" class="pending">
-                        Waiting
-                    </p>
+                    <p id="urlStatus" class="pending">Waiting</p>
                 </div>
 
                 <div class="result-card">
                     <h4>BACKEND</h4>
-                    <p id="backendStatus" class="pending">
-                        Waiting
-                    </p>
+                    <p id="backendStatus" class="pending">Waiting</p>
                 </div>
 
                 <div class="result-card">
                     <h4>THREAT INTELLIGENCE</h4>
-                    <p class="pending">
-                        Not connected yet
+                    <p id="threatStatus" class="pending">
+                        Not yet connected
                     </p>
                 </div>
 
                 <div class="result-card">
                     <h4>OSINT ANALYSIS</h4>
-                    <p class="pending">
-                        Not connected yet
+                    <p id="osintStatus" class="pending">
+                        Not yet connected
                     </p>
                 </div>
 
             </div>
 
-            <div class="note">
-                This is an early development build.
-                A successful URL submission does not mean
-                the website is safe. Threat intelligence
-                and OSINT providers are not connected yet.
-            </div>
+            <p class="notice" id="resultNotice">
+                Investigation results will appear here.
+            </p>
 
         </section>
-
     </section>
 
+    <section class="section">
 
-    <!-- MODULES -->
-
-    <section class="section-title">
-
-        <h2>Intelligence Modules</h2>
-
-        <p>
-            Independent analysis systems powering WEBGUARD.
-        </p>
-
-    </section>
-
-
-    <section class="modules">
-
-        <div class="module">
-
-            <h3>Threat Intelligence</h3>
-
+        <div class="section-heading">
+            <div class="eyebrow">THE PLATFORM</div>
+            <h2>Intelligence, connected.</h2>
             <p>
-                Integrate external threat databases to
-                investigate known malicious URLs and domains.
+                Independent analysis systems working together
+                to provide a broader picture of online threats.
             </p>
-
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
-
         </div>
 
+        <div class="modules">
 
-        <div class="module">
+            <article class="module">
+                <div class="module-number">01 / INTELLIGENCE</div>
+                <h3>Threat intelligence</h3>
+                <p>
+                    Investigate known malicious URLs and
+                    domains using external threat databases.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
-            <h3>OSINT Engine</h3>
+            <article class="module">
+                <div class="module-number">02 / RESEARCH</div>
+                <h3>OSINT engine</h3>
+                <p>
+                    Examine public DNS, registration,
+                    certificates and infrastructure information.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
-            <p>
-                Collect public domain, DNS, certificate
-                and infrastructure intelligence.
-            </p>
+            <article class="module">
+                <div class="module-number">03 / ROUTING</div>
+                <h3>Redirect analysis</h3>
+                <p>
+                    Understand URL redirection chains
+                    and identify suspicious destinations.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
+            <article class="module">
+                <div class="module-number">04 / DOMAINS</div>
+                <h3>Domain intelligence</h3>
+                <p>
+                    Investigate registration dates,
+                    DNS records and domain characteristics.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
-        </div>
+            <article class="module">
+                <div class="module-number">05 / ANALYSIS</div>
+                <h3>Risk assessment</h3>
+                <p>
+                    Correlate independent findings
+                    and explain potential security risks.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
-
-        <div class="module">
-
-            <h3>Redirect Analysis</h3>
-
-            <p>
-                Investigate shortened URLs and inspect
-                redirect destinations.
-            </p>
-
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
-
-        </div>
-
-
-        <div class="module">
-
-            <h3>Domain Intelligence</h3>
-
-            <p>
-                Examine domain registration information,
-                DNS records and domain characteristics.
-            </p>
-
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
-
-        </div>
-
-
-        <div class="module">
-
-            <h3>Risk Assessment</h3>
-
-            <p>
-                Correlate intelligence findings and
-                identify potential security concerns.
-            </p>
-
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
-
-        </div>
-
-
-        <div class="module">
-
-            <h3>Security Reports</h3>
-
-            <p>
-                Present investigation findings in a
-                clear and understandable format.
-            </p>
-
-            <span class="module-status">
-                IN DEVELOPMENT
-            </span>
+            <article class="module">
+                <div class="module-number">06 / REPORTING</div>
+                <h3>Security reports</h3>
+                <p>
+                    Present investigation findings
+                    through structured, understandable reports.
+                </p>
+                <span class="module-status">IN DEVELOPMENT</span>
+            </article>
 
         </div>
-
     </section>
 
 </main>
 
-
-<!-- FOOTER -->
-
 <footer>
+    <div class="footer-logo">WEB<span>GUARD</span></div>
 
-    <strong>WEBGUARD</strong><br>
-
-    Know Before You Click.<br>
-
-    Open-source threat intelligence project.<br>
-
-    © 2026 WEBGUARD
-
+    <p>
+        Know before you click. &nbsp;·&nbsp;
+        Open-source security intelligence &nbsp;·&nbsp;
+        © 2026
+    </p>
 </footer>
 
-
-<!-- JAVASCRIPT -->
-
 <script>
+const API_BASE = "https://webguard-api.de.deplexo.com";
 
-/* =========================
-   BACKEND CONFIGURATION
-========================= */
+const form = document.getElementById("scanForm");
+const input = document.getElementById("urlInput");
+const button = document.getElementById("scanButton");
 
-// Replace with your actual Cloudflare Worker URL.
+const results = document.getElementById("results");
 
-const API_BASE = "YOUR_WORKER_URL";
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
 
+    const rawURL = input.value.trim();
 
-/* =========================
-   URL ANALYSIS
-========================= */
+    if (!rawURL) return;
 
-async function analyseURL() {
+    let parsedURL;
 
-    const input = document.getElementById("urlInput");
-    const button = document.getElementById("scanButton");
+    try {
+        parsedURL = new URL(rawURL);
 
-    const results = document.getElementById("results");
+        if (!["http:", "https:"].includes(parsedURL.protocol)) {
+            throw new Error("Only HTTP and HTTPS URLs are supported.");
+        }
 
-    const url = input.value.trim();
+    } catch (error) {
+        results.style.display = "block";
+        document.getElementById("urlStatus").textContent =
+            error.message || "Enter a valid URL.";
 
-    if (!url) {
-        alert("Please enter a URL.");
+        document.getElementById("urlStatus").className = "error";
         return;
     }
 
-    button.disabled = true;
-    button.textContent = "Analysing...";
-
     results.style.display = "block";
 
-    document.getElementById("urlStatus").textContent =
-        "Processing...";
-
-    document.getElementById("backendStatus").textContent =
-        "Connecting...";
-
     document.getElementById("domainResult").textContent =
-        "Investigating: " + url;
+        "Target: " + parsedURL.hostname;
+
+    document.getElementById("urlStatus").textContent =
+        "URL format valid";
+
+    document.getElementById("urlStatus").className = "success";
+
+    button.disabled = true;
+    button.textContent = "Connecting...";
 
     try {
+        const response = await fetch(API_BASE + "/api/health");
 
-        const response = await fetch(
-            API_BASE + "/api/analyze",
-            {
-                method: "POST",
-
-                headers: {
-                    "Content-Type": "application/json"
-                },
-
-                body: JSON.stringify({
-                    url: url
-                })
-            }
-        );
+        if (!response.ok) {
+            throw new Error("Backend returned an error.");
+        }
 
         const data = await response.json();
 
-        if (!response.ok) {
-            throw new Error(
-                data.error || "Backend request failed."
-            );
-        }
-
-        document.getElementById("urlStatus").textContent =
-            "URL accepted";
-
-        document.getElementById("urlStatus").className =
-            "success";
-
         document.getElementById("backendStatus").textContent =
-            "Connected";
+            data.status === "healthy" ? "Connected" : "Unavailable";
 
         document.getElementById("backendStatus").className =
-            "success";
+            data.status === "healthy" ? "success" : "error";
 
-        document.getElementById("domainResult").textContent =
-            "Domain: " + data.domain;
+        document.getElementById("threatStatus").textContent =
+            "Not yet integrated";
+
+        document.getElementById("osintStatus").textContent =
+            "Not yet integrated";
+
+        document.getElementById("resultNotice").textContent =
+            "The backend connection is working. The investigation engine " +
+            "is not deployed yet. No safety verdict has been generated.";
+
+        button.textContent = "Analyse website";
 
     } catch (error) {
-
-        document.getElementById("urlStatus").textContent =
-            "Analysis failed";
-
-        document.getElementById("urlStatus").className =
-            "error";
-
         document.getElementById("backendStatus").textContent =
-            error.message;
+            "Connection failed";
 
-        document.getElementById("backendStatus").className =
-            "error";
+        document.getElementById("backendStatus").className = "error";
+
+        document.getElementById("resultNotice").textContent =
+            "Could not contact the WEBGUARD backend. Please try again later.";
+
+        button.textContent = "Retry connection";
 
     } finally {
-
         button.disabled = false;
-        button.textContent = "Analyse URL";
-
     }
-
-}
-
-
-/* ENTER KEY SUPPORT */
-
-document.getElementById("urlInput")
-    .addEventListener("keydown", function(event) {
-
-        if (event.key === "Enter") {
-            analyseURL();
-        }
-
-    });
-
+});
 </script>
 
 </body>
-  </html>
+   </html>
