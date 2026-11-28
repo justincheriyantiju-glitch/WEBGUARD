@@ -1,235 +1,440 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#080b0e">
-<meta name="description" content="WEBGUARD — Open-source threat intelligence. Know before you click.">
-<title>WEBGUARD — Digital Intelligence</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090b0a">
+
+<title>WEBGUARD — Know before you click.</title>
 
 <style>
-:root{--bg:#080b0e;--surface:#101519;--surface2:#151d21;--border:rgba(255,255,255,.075);--text:#f3f6f4;--muted:#89958f;--green:#72e6aa;--green-dim:rgba(114,230,170,.1);--red:#ff8585;--yellow:#e9c77e;--blue:#8dbbff;--radius:16px}
-*{margin:0;padding:0;box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{background:radial-gradient(ellipse at 50% -20%,#17251f 0%,transparent 48%),var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh;-webkit-font-smoothing:antialiased}
-button,input{font:inherit}
-header{height:72px;padding:0 7%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border);background:rgba(8,11,14,.9);backdrop-filter:blur(22px);position:sticky;top:0;z-index:10}
-.logo,.footer-logo{font-size:19px;font-weight:800;letter-spacing:2px}
-.logo span,.footer-logo span{color:var(--green)}
-.nav-right{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;letter-spacing:1px}
-.status-dot{width:7px;height:7px;border-radius:50%;background:var(--yellow)}
-.status-dot.online{background:var(--green);box-shadow:0 0 12px rgba(114,230,170,.5)}
-.status-dot.offline{background:var(--red)}
-main{width:min(1100px,90%);margin:auto}
-.hero{text-align:center;padding:105px 0 65px}
-.eyebrow{color:var(--green);font-size:10px;font-weight:700;letter-spacing:3px;margin-bottom:23px}
-h1{font-size:clamp(45px,8vw,78px);line-height:1.04;letter-spacing:-4px;font-weight:680}
-h1 span{color:var(--green)}
-.hero-description{max-width:520px;margin:23px auto 0;color:var(--muted);font-size:14px;line-height:1.9}
-.scanner{max-width:800px;margin:auto;padding:30px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));border:1px solid var(--border);border-radius:21px;box-shadow:0 25px 80px rgba(0,0,0,.2)}
-.scanner-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:17px}
-.scanner h2{font-size:18px;font-weight:600}
-.badge{color:var(--green);background:var(--green-dim);padding:8px 11px;border-radius:30px;font-size:9px;letter-spacing:1.2px;white-space:nowrap}
-.scanner-description{font-size:13px;color:var(--muted);margin-bottom:18px}
-.input-box{display:flex;gap:8px;padding:6px;background:#080d10;border:1px solid var(--border);border-radius:12px}
-.input-box:focus-within{border-color:rgba(114,230,170,.55)}
-input{flex:1;min-width:0;padding:14px;border:0;outline:0;color:var(--text);background:transparent;font-size:16px}
-input::placeholder{color:#66716c}
-button{padding:13px 20px;border:0;border-radius:9px;background:var(--green);color:#07130c;font-weight:700;font-size:12px;cursor:pointer;transition:.2s}
-button:hover{background:#92f2bd}
-button:disabled{opacity:.5;cursor:wait}
-.input-hint,.notice{margin-top:13px;color:var(--muted);font-size:11px;line-height:1.8;white-space:pre-line}
-#results{display:none;margin-top:25px}
-.result-heading{padding:19px;border-radius:12px;background:#0b1110;border:1px solid var(--border);overflow-wrap:anywhere}
-.result-heading h3{font-size:14px;margin-bottom:9px}
-.result-heading p{color:var(--muted);font-size:12px}
-.result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:11px;margin-top:12px}
-.result-card{padding:18px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow-wrap:anywhere}
-.result-card h4{color:var(--muted);font-size:9px;letter-spacing:1.3px;margin-bottom:11px}
-.result-card p{font-size:13px;line-height:1.6}
-.success{color:var(--green)}
-.error{color:var(--red)}
-.pending{color:var(--yellow)}
-.info{color:var(--blue)}
-#detailedReport{margin-top:15px}
-.report-section{margin-top:12px;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
-.report-section summary{padding:17px 19px;color:var(--green);font-size:11px;font-weight:700;letter-spacing:1px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
-.report-section summary::-webkit-details-marker{display:none}
-.report-section summary::after{content:"+";font-size:17px;color:var(--muted)}
-.report-section[open] summary::after{content:"−"}
-.report-content{padding:0 19px 19px}
-.report-content pre{color:#b6c3bc;font-size:11px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;font-family:monospace}
-.report-description{color:var(--muted);font-size:11px;line-height:1.8;margin-bottom:12px}
-.certificate{padding:15px;margin-top:10px;background:#0b1110;border:1px solid var(--border);border-radius:10px;overflow-wrap:anywhere}
-.certificate h5{color:var(--text);font-size:12px;margin-bottom:10px}
-.certificate p{color:var(--muted);font-size:11px;line-height:1.8;white-space:pre-line}
-.domain-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
-.domain-tag{padding:6px 9px;background:var(--green-dim);color:var(--green);border-radius:6px;font-size:10px;overflow-wrap:anywhere}
-.section{margin-top:110px}
-.section-heading{margin-bottom:27px}
-.section-heading h2{font-size:30px;font-weight:600;letter-spacing:-1px}
-.section-heading p{margin-top:11px;color:var(--muted);font-size:13px;line-height:1.8}
-.modules{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
-.module{min-height:180px;padding:23px;border:1px solid var(--border);border-radius:var(--radius);background:rgba(255,255,255,.018);transition:.2s}
-.module:hover{background:var(--surface2);border-color:rgba(114,230,170,.25)}
-.module-number{color:var(--green);font-size:10px;letter-spacing:1px;margin-bottom:22px}
-.module h3{font-size:14px;margin-bottom:10px}
-.module p{color:var(--muted);font-size:11px;line-height:1.8}
-.module-status{display:inline-block;margin-top:16px;font-size:9px;letter-spacing:1px;color:var(--yellow)}
-.platform-status{margin-top:20px;padding:20px;background:var(--surface);border:1px solid var(--border);border-radius:12px}
-.platform-status h3{font-size:13px;margin-bottom:13px}
-.platform-status p{color:var(--muted);font-size:11px;line-height:1.9;white-space:pre-line}
-footer{margin-top:110px;padding:35px 7%;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:20px}
-.footer-logo{font-size:14px}
-footer p{color:var(--muted);font-size:10px;text-align:right}
-@media(max-width:750px){header{padding:0 5%}main{width:91%}.hero{padding:80px 0 50px}h1{letter-spacing:-2px}.modules{grid-template-columns:repeat(2,1fr)}footer{flex-direction:column;text-align:center}footer p{text-align:center}}
-@media(max-width:500px){.nav-right{font-size:8px}.scanner{padding:20px}.input-box{flex-direction:column;background:transparent;border:0;padding:0}input{background:#080d10;border:1px solid var(--border);border-radius:9px;min-height:50px}button{min-height:47px}.modules,.result-grid{grid-template-columns:1fr}.section{margin-top:80px}}
+
+:root {
+    color-scheme: dark;
+    --bg: #090b0a;
+    --panel: #101512;
+    --line: #26332a;
+    --text: #edf4ef;
+    --muted: #91a096;
+    --green: #8df0a5;
+    --red: #ff8e8e;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: radial-gradient(
+        ellipse at 50% -20%,
+        #17251b,
+        transparent 55%
+    ), var(--bg);
+
+    color: var(--text);
+
+    font: 15px/1.55 system-ui, sans-serif;
+}
+
+.wrap {
+    max-width: 1050px;
+    margin: auto;
+    padding: 30px 20px 70px;
+}
+
+.top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 64px;
+}
+
+.brand {
+    font-weight: 850;
+    letter-spacing: .14em;
+    font-size: 19px;
+}
+
+.brand span {
+    color: var(--green);
+}
+
+.tag {
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .08em;
+}
+
+.hero {
+    max-width: 720px;
+    margin: 0 auto 38px;
+    text-align: center;
+}
+
+.eyebrow {
+    color: var(--green);
+    font-size: 11px;
+    letter-spacing: .2em;
+    font-weight: 700;
+}
+
+.hero h1 {
+    font-size: clamp(34px, 7vw, 58px);
+    line-height: 1.05;
+    letter-spacing: -.045em;
+    margin: 14px 0;
+}
+
+.hero p {
+    color: var(--muted);
+    max-width: 590px;
+    margin: 0 auto 26px;
+}
+
+.search {
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+    background: #0e130f;
+    max-width: 760px;
+    margin: auto;
+}
+
+.search input {
+    flex: 1;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    padding: 12px;
+    font: inherit;
+}
+
+.search button {
+    border: 0;
+    border-radius: 10px;
+    background: var(--green);
+    color: #07110a;
+    font-weight: 800;
+    padding: 0 22px;
+    cursor: pointer;
+}
+
+.search button:disabled {
+    opacity: .55;
+    cursor: wait;
+}
+
+.notice {
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    margin: 12px auto 42px;
+    max-width: 760px;
+}
+
+.error {
+    color: var(--red);
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 34px;
+}
+
+.tile,
+.card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 17px;
+}
+
+.tile strong {
+    display: block;
+    font-size: 14px;
+}
+
+.tile small {
+    color: var(--muted);
+}
+
+#output {
+    display: none;
+}
+
+.section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin: 30px 0 12px;
+}
+
+.section-head h2 {
+    font-size: 16px;
+    margin: 0;
+}
+
+.pill {
+    font-size: 11px;
+    color: var(--green);
+    border: 1px solid #35563d;
+    border-radius: 99px;
+    padding: 4px 9px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+}
+
+.metric {
+    background: #141b16;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 14px;
+    min-width: 0;
+}
+
+.metric label {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+}
+
+.metric strong {
+    display: block;
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+}
+
+.card {
+    margin: 10px 0;
+}
+
+.card h3 {
+    font-size: 14px;
+    margin: 0 0 12px;
+}
+
+.kv {
+    display: grid;
+    grid-template-columns: 150px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 0;
+    border-top: 1px solid #202a23;
+}
+
+.key {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.value {
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.tagitem {
+    font-size: 11px;
+    background: #1a261d;
+    border: 1px solid #2d4432;
+    border-radius: 7px;
+    padding: 4px 7px;
+    overflow-wrap: anywhere;
+}
+
+details {
+    margin-top: 12px;
+}
+
+summary {
+    cursor: pointer;
+    color: var(--green);
+    font-size: 12px;
+}
+
+pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: #080c09;
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: 9px;
+    font-size: 11px;
+    color: #c4d4c8;
+    max-height: 450px;
+    overflow: auto;
+}
+
+footer {
+    border-top: 1px solid var(--line);
+    margin-top: 50px;
+    padding-top: 20px;
+    color: var(--muted);
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+@media(max-width:650px) {
+
+    .wrap {
+        padding: 20px 14px 50px;
+    }
+
+    .top {
+        margin-bottom: 48px;
+    }
+
+    .grid,
+    .summary {
+        grid-template-columns: 1fr;
+    }
+
+    .search {
+        flex-direction: column;
+    }
+
+    .search button {
+        padding: 13px;
+    }
+
+    .kv {
+        grid-template-columns: 110px minmax(0, 1fr);
+    }
+}
+
 </style>
 </head>
 
 <body>
 
-<header>
-    <div class="logo">WEB<span>GUARD</span></div>
-    <div class="nav-right">
-        <span class="status-dot" id="headerDot"></span>
-        <span id="headerStatus">CHECKING PLATFORM</span>
+<div class="wrap">
+
+<header class="top">
+
+    <div class="brand">
+        WEB<span>GUARD</span>
     </div>
+
+    <div class="tag">
+        OPEN-SOURCE DOMAIN OSINT
+    </div>
+
 </header>
 
 <main>
 
 <section class="hero">
-    <div class="eyebrow">DIGITAL SECURITY INTELLIGENCE</div>
-    <h1>Know before<br><span>you click.</span></h1>
-    <p class="hero-description">
-        Investigate websites, examine domains, correlate threat intelligence
-        and discover potential online threats.
-    </p>
-</section>
 
-<section class="scanner">
-
-    <div class="scanner-top">
-        <h2>Website investigation</h2>
-        <span class="badge">WEB ANALYSIS</span>
+    <div class="eyebrow">
+        DOMAIN INTELLIGENCE
     </div>
 
-    <p class="scanner-description">Enter a website address to begin an investigation.</p>
+    <h1>Know before you click.</h1>
 
-    <form id="scanForm">
-        <div class="input-box">
-            <input type="text" id="urlInput" placeholder="example.com or https://example.com"
-                   autocomplete="url" autocapitalize="off" spellcheck="false" inputmode="url" required>
-            <button type="submit" id="scanButton">Analyse website</button>
-        </div>
+    <p>
+        Explore publicly available domain information
+        from DNS records, registration data and
+        Certificate Transparency logs.
+    </p>
+
+    <form class="search" id="scanForm">
+
+        <input
+            id="target"
+            autocomplete="url"
+            placeholder="Enter a domain or URL — example.com"
+            aria-label="Domain or URL"
+            required
+        >
+
+        <button id="scanButton" type="submit">
+            Explore domain ↗
+        </button>
+
     </form>
 
-    <p class="input-hint">
-        HTTP and HTTPS supported. Only investigate websites you are authorized to examine.
-    </p>
+    <div class="notice" id="message" role="status">
+        OSINT metadata only. No threat verdicts,
+        security scoring or target-site fetching.
+    </div>
 
-    <section id="results" aria-live="polite">
-
-        <div class="result-heading">
-            <h3>Investigation summary</h3>
-            <p id="domainResult">Waiting for input</p>
-        </div>
-
-        <div class="result-grid">
-            <div class="result-card"><h4>URL STATUS</h4><p id="urlStatus" class="pending">Waiting</p></div>
-            <div class="result-card"><h4>BACKEND</h4><p id="backendStatus" class="pending">Waiting</p></div>
-            <div class="result-card"><h4>THREAT INTELLIGENCE</h4><p id="threatStatus" class="pending">Waiting</p></div>
-            <div class="result-card"><h4>OSINT ANALYSIS</h4><p id="osintStatus" class="pending">Waiting</p></div>
-            <div class="result-card"><h4>CERTIFICATE TRANSPARENCY</h4><p id="certificateStatus" class="pending">Waiting</p></div>
-            <div class="result-card"><h4>RISK ASSESSMENT</h4><p id="riskStatus" class="pending">Waiting</p></div>
-        </div>
-
-        <p class="notice" id="resultNotice">Investigation results will appear here.</p>
-
-        <div id="detailedReport"></div>
-
-    </section>
 </section>
 
-<section class="section">
+<section class="grid">
 
-    <div class="section-heading">
-        <div class="eyebrow">THE PLATFORM</div>
-        <h2>Intelligence, connected.</h2>
-        <p>Multiple investigation systems working together to provide a broader picture of online threats.</p>
+    <div class="tile">
+        <strong>DNS intelligence</strong>
+        <small>A, AAAA, CNAME, MX, NS and TXT records</small>
     </div>
 
-    <div class="modules" id="moduleGrid">
-
-        <article class="module">
-            <div class="module-number">01 / INTELLIGENCE</div>
-            <h3>Google Safe Browsing</h3>
-            <p>Check URLs against Google's lists of unsafe web resources.</p>
-            <span class="module-status" id="module-gsb">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">02 / INTELLIGENCE</div>
-            <h3>URLhaus</h3>
-            <p>Check URLs against the abuse.ch malware URL database.</p>
-            <span class="module-status" id="module-urlhaus">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">03 / INTELLIGENCE</div>
-            <h3>VirusTotal</h3>
-            <p>Review verdicts from many security vendors and scanners.</p>
-            <span class="module-status" id="module-vt">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">04 / RESEARCH</div>
-            <h3>OSINT engine</h3>
-            <p>Investigate publicly available DNS information.</p>
-            <span class="module-status" id="module-osint">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">05 / DOMAINS</div>
-            <h3>Domain intelligence</h3>
-            <p>Examine RDAP registration and domain characteristics.</p>
-            <span class="module-status" id="module-domain">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">06 / CERTIFICATES</div>
-            <h3>Certificate intelligence</h3>
-            <p>Examine publicly logged certificate information.</p>
-            <span class="module-status" id="module-ct">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">07 / ROUTING</div>
-            <h3>Redirect analysis</h3>
-            <p>Inspect redirect information when supported by the backend.</p>
-            <span class="module-status" id="module-redirect">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">08 / VALIDATION</div>
-            <h3>URL validation</h3>
-            <p>Reject internal, malformed or unsafe targets before scanning.</p>
-            <span class="module-status" id="module-validation">CHECKING</span>
-        </article>
-
-        <article class="module">
-            <div class="module-number">09 / ANALYSIS</div>
-            <h3>Risk assessment</h3>
-            <p>Review available evidence and explain potential risks.</p>
-            <span class="module-status" id="module-risk">CHECKING</span>
-        </article>
-
+    <div class="tile">
+        <strong>Domain registration</strong>
+        <small>RDAP events, status codes and nameservers</small>
     </div>
 
-    <div class="platform-status">
-        <h3>Platform diagnostics</h3>
-        <p id="platformDiagnostics">Checking backend availability...</p>
+    <div class="tile">
+        <strong>Certificate Transparency</strong>
+        <small>Public certificate records and listed names</small>
+    </div>
+
+</section>
+
+<section id="output">
+
+    <div class="section-head">
+        <h2>Domain report</h2>
+        <span class="pill">OSINT REPORT</span>
+    </div>
+
+    <div class="summary" id="summary"></div>
+
+    <div class="card">
+        <h3>DNS intelligence</h3>
+        <div id="dns"></div>
+    </div>
+
+    <div class="card">
+        <h3>Registration data · RDAP</h3>
+        <div id="rdap"></div>
+    </div>
+
+    <div class="card">
+        <h3>Certificate Transparency</h3>
+        <div id="ct"></div>
+    </div>
+
+    <div class="card">
+        <h3>Scope and limitations</h3>
+
+        <div id="limits"></div>
+
+        <details>
+            <summary>View complete JSON report</summary>
+            <pre id="raw"></pre>
+        </details>
     </div>
 
 </section>
@@ -237,486 +442,294 @@ footer p{color:var(--muted);font-size:10px;text-align:right}
 </main>
 
 <footer>
-    <div class="footer-logo">WEB<span>GUARD</span></div>
-    <p>Know before you click. · Open-source security intelligence · © 2026</p>
+    <span>WEBGUARD · v3.0.0 · OSINT ONLY</span>
+    <span>Know the data. Understand its limits.</span>
 </footer>
 
+</div>
+
 <script>
-"use strict";
 
-/* =====================================
-   CONFIGURATION
-===================================== */
+const API_BASE =
+    "https://webguard-api.de.deplexo.com";
 
-const API_BASE = "https://webguard-api.de.deplexo.com";
+const $ = id => document.getElementById(id);
 
-const form = document.getElementById("scanForm");
-const input = document.getElementById("urlInput");
-const button = document.getElementById("scanButton");
-const results = document.getElementById("results");
+const esc = value =>
+    String(value ?? "—").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    }[c]));
 
-/* =====================================
-   HELPERS
-===================================== */
+const kv = (key, value) => `
+    <div class="kv">
+        <div class="key">${esc(key)}</div>
+        <div class="value">${esc(value)}</div>
+    </div>
+`;
 
-function getPath(object, path, fallback) {
-    if (!object) return fallback;
+function list(values) {
 
-    const value = path.split(".").reduce(
-        (current, key) => current == null ? undefined : current[key],
-        object
+    if (!Array.isArray(values) || !values.length) {
+        return '<span class="key">No records returned</span>';
+    }
+
+    return `
+        <div class="tags">
+            ${values.map(value => `
+                <span class="tagitem">
+                    ${esc(
+                        typeof value === "string"
+                            ? value
+                            : JSON.stringify(value)
+                    )}
+                </span>
+            `).join("")}
+        </div>
+    `;
+}
+
+// ----------------------------------
+// DNS RENDERER
+// ----------------------------------
+
+function renderDns(data) {
+
+    let html = "";
+
+    for (const type of [
+        "A",
+        "AAAA",
+        "CNAME",
+        "MX",
+        "NS",
+        "TXT"
+    ]) {
+
+        html += `
+            <div class="kv">
+                <div class="key">${type}</div>
+
+                <div class="value">
+                    ${list(data.records?.[type])}
+
+                    ${
+                        data.notes?.[type]
+                            ? `<div class="key">${esc(data.notes[type])}</div>`
+                            : ""
+                    }
+                </div>
+            </div>
+        `;
+    }
+
+    html += kv(
+        "Resolved addresses",
+        (data.addresses || []).join(", ") || "No address returned"
     );
 
-    return value === undefined || value === null ? fallback : value;
+    $("dns").innerHTML = html;
 }
 
-function setText(id, value, className) {
-    const element = document.getElementById(id);
-    if (!element) return;
+// ----------------------------------
+// RDAP RENDERER
+// ----------------------------------
 
-    element.textContent = value;
-    if (className) element.className = className;
-}
+function renderRdap(data) {
 
-function formatValue(value) {
-    if (value === null || value === undefined) return "Not available";
-    if (typeof value === "object") return JSON.stringify(value, null, 2);
-    return String(value);
-}
+    if (data.status !== "success") {
 
-function prettify(value) {
-    return String(value).replace(/_/g, " ");
-}
+        $("rdap").innerHTML =
+            kv("Status", "Unavailable") +
+            kv("Details", data.note || "No RDAP data returned.");
 
-function addTags(container, values) {
-    const list = document.createElement("div");
-    list.className = "domain-list";
-
-    values.forEach(value => {
-        const tag = document.createElement("span");
-        tag.className = "domain-tag";
-        tag.textContent = value;
-        list.appendChild(tag);
-    });
-
-    container.appendChild(list);
-}
-
-function makeSection(title, content, description) {
-    const section = document.createElement("details");
-    section.className = "report-section";
-
-    const heading = document.createElement("summary");
-    heading.textContent = title;
-
-    const body = document.createElement("div");
-    body.className = "report-content";
-
-    if (description) {
-        const note = document.createElement("p");
-        note.className = "report-description";
-        note.textContent = description;
-        body.appendChild(note);
-    }
-
-    const pre = document.createElement("pre");
-    pre.textContent = formatValue(content);
-
-    body.appendChild(pre);
-    section.appendChild(heading);
-    section.appendChild(body);
-
-    return section;
-}
-
-function makeCertificateSection(ct) {
-    const section = document.createElement("details");
-    section.className = "report-section";
-
-    const heading = document.createElement("summary");
-    heading.textContent = "CERTIFICATE TRANSPARENCY";
-
-    const body = document.createElement("div");
-    body.className = "report-content";
-
-    const description = document.createElement("p");
-    description.className = "report-description";
-    description.textContent =
-        "Certificate Transparency records show certificates publicly logged. " +
-        "They do not prove that a listed hostname is currently active or trustworthy.";
-    body.appendChild(description);
-
-    const count = document.createElement("p");
-    count.className = "report-description";
-    count.textContent = "Certificates found: " + (ct.certificate_count ?? "Unknown");
-    body.appendChild(count);
-
-    const domains = ct.discovered_domains || [];
-
-    if (domains.length) {
-        const label = document.createElement("p");
-        label.className = "report-description";
-        label.textContent = "Certificate-listed domain names:";
-        body.appendChild(label);
-        addTags(body, domains);
-    }
-
-    const certificates = ct.certificates || [];
-
-    if (certificates.length) {
-        certificates.forEach((cert, index) => {
-            const card = document.createElement("div");
-            card.className = "certificate";
-
-            const title = document.createElement("h5");
-            title.textContent = cert.common_name || cert.name || "Certificate " + (index + 1);
-
-            const details = document.createElement("p");
-            details.textContent =
-                "Issuer: " + (cert.issuer || "Unknown") +
-                "\nValid from: " + (cert.not_before || "Unknown") +
-                "\nValid until: " + (cert.not_after || "Unknown") +
-                "\nCertificate ID: " + (cert.id || "Unavailable");
-
-            card.appendChild(title);
-            card.appendChild(details);
-
-            if ((cert.dns_names || []).length) addTags(card, cert.dns_names);
-
-            body.appendChild(card);
-        });
-    } else {
-        const empty = document.createElement("p");
-        empty.className = "report-description";
-        empty.textContent = "No certificate details were returned.";
-        body.appendChild(empty);
-    }
-
-    section.appendChild(heading);
-    section.appendChild(body);
-
-    return section;
-}
-
-/* =====================================
-   REPORT RENDERING
-===================================== */
-
-function summarizeThreat(threat) {
-    const matches = threat.match_count || 0;
-    const ok = threat.successful_provider_count || 0;
-    const total = threat.provider_count || 0;
-
-    if (matches > 0) {
-        return [matches + " match" + (matches === 1 ? "" : "es") + " reported", "error"];
-    }
-
-    switch (threat.status) {
-        case "not_configured":
-            return ["No providers configured", "pending"];
-        case "unavailable":
-            return ["Providers unavailable", "pending"];
-        case "partial":
-            return ["No matches (" + ok + "/" + total + " providers responded)", "pending"];
-        case "success":
-            return ["No known matches (" + ok + "/" + total + " providers)", "info"];
-        default:
-            return ["Status unavailable", "pending"];
-    }
-}
-
-function riskClass(level) {
-    if (level === "THREAT_DETECTED") return "error";
-    if (level === "NO_KNOWN_MATCH") return "info";
-    return "pending";
-}
-
-function displayReport(data) {
-    const report = document.getElementById("detailedReport");
-    report.replaceChildren();
-
-    setText("domainResult", "Target: " + getPath(data, "target.domain", "Unknown domain"));
-    setText("urlStatus", "Analysis completed", "success");
-    setText("backendStatus", "Connected", "success");
-
-    const dns = getPath(data, "infrastructure.dns", {});
-
-    const dnsAvailable = Object.values(dns).filter(record =>
-        record && record.status === "success" &&
-        Array.isArray(record.data) && record.data.length > 0
-    ).length;
-
-    setText(
-        "osintStatus",
-        dnsAvailable + " DNS record types retrieved",
-        dnsAvailable > 0 ? "success" : "pending"
-    );
-
-    const threat = data.threat_intelligence || {};
-    const [threatText, threatClass] = summarizeThreat(threat);
-    setText("threatStatus", threatText, threatClass);
-
-    const ct = data.certificate_transparency;
-
-    if (ct) {
-        const ctSuccess = ct.status === "success";
-
-        setText(
-            "certificateStatus",
-            ctSuccess
-                ? (ct.certificate_count || 0) + " certificates found"
-                : prettify(ct.reason || ct.status || "Unavailable"),
-            ctSuccess ? "success" : "pending"
-        );
-
-        report.appendChild(makeCertificateSection(ct));
-    } else {
-        setText("certificateStatus", "No CT data returned", "pending");
-    }
-
-    const risk = data.risk_assessment || {};
-
-    setText(
-        "riskStatus",
-        prettify(risk.level || risk.status || "Undetermined"),
-        riskClass(risk.level)
-    );
-
-    setText(
-        "resultNotice",
-        (risk.explanation || "Risk explanation unavailable.") + " " + (data.disclaimer || "")
-    );
-
-    report.appendChild(makeSection("SCAN INFORMATION", data.scan));
-    report.appendChild(makeSection("TARGET INFORMATION", data.target));
-    report.appendChild(makeSection("IP ADDRESS INTELLIGENCE", getPath(data, "infrastructure.addresses")));
-    report.appendChild(makeSection("DNS INTELLIGENCE", dns));
-    report.appendChild(makeSection("RDAP REGISTRATION", data.registration));
-    report.appendChild(makeSection("THREAT INTELLIGENCE", threat));
-    report.appendChild(makeSection("RISK ASSESSMENT", risk));
-
-    if (data.redirect_analysis) {
-        report.appendChild(makeSection("REDIRECT ANALYSIS", data.redirect_analysis));
-    }
-
-    if (ct) {
-        report.appendChild(makeSection("RAW CERTIFICATE TRANSPARENCY DATA", ct));
-    }
-
-    report.appendChild(makeSection("COMPLETE RAW RESPONSE", data));
-}
-
-/* =====================================
-   PLATFORM STATUS
-===================================== */
-
-const MODULE_LABELS = {
-    operational: "OPERATIONAL",
-    configured: "CONFIGURED",
-    not_configured: "NOT CONFIGURED",
-    disabled_pending_secure_fetch: "DISABLED",
-    disabled: "DISABLED"
-};
-
-function updateModule(id, value) {
-    const element = document.getElementById(id);
-    if (!element) return;
-
-    element.textContent = MODULE_LABELS[value] || String(value || "UNKNOWN").toUpperCase();
-
-    element.style.color =
-        value === "operational" || value === "configured"
-            ? "var(--green)"
-            : value === "not_configured" ||
-              value === "disabled_pending_secure_fetch" ||
-              value === "disabled"
-                ? "var(--yellow)"
-                : "var(--muted)";
-}
-
-async function checkPlatform() {
-    const dot = document.getElementById("headerDot");
-    const header = document.getElementById("headerStatus");
-    const diagnostics = document.getElementById("platformDiagnostics");
-
-    try {
-        const response = await fetch(API_BASE + "/api/status", {
-            method: "GET",
-            cache: "no-store"
-        });
-
-        if (!response.ok) throw new Error("Status endpoint unavailable");
-
-        const data = await response.json();
-        const modules = data.modules || {};
-
-        dot.className = "status-dot online";
-        header.textContent = "PLATFORM OPERATIONAL";
-
-        updateModule("module-gsb", modules.google_safe_browsing);
-        updateModule("module-urlhaus", modules.urlhaus);
-        updateModule("module-vt", modules.virustotal);
-        updateModule("module-osint", modules.dns_intelligence);
-        updateModule("module-domain", modules.rdap_intelligence);
-        updateModule("module-ct", modules.certificate_transparency);
-        updateModule("module-redirect", modules.redirect_analysis);
-        updateModule("module-validation", modules.url_validation);
-        updateModule("module-risk", modules.risk_assessment);
-
-        diagnostics.textContent =
-            "Platform: " + (data.platform || "WEBGUARD") +
-            "\nVersion: " + (data.version || "Unknown") +
-            "\nBackend: " + (data.backend || "Unknown") +
-            "\nStatus endpoint: Connected";
-
-    } catch (error) {
-        dot.className = "status-dot offline";
-        header.textContent = "BACKEND UNAVAILABLE";
-
-        diagnostics.textContent =
-            "Could not retrieve platform status. " +
-            "The backend may be unavailable or the request may have failed.";
-    }
-}
-
-/* =====================================
-   SCAN VALIDATION
-===================================== */
-
-function validateURL(value) {
-    let parsed;
-
-    try {
-        parsed = new URL(value);
-    } catch {
-        throw new Error("Enter a valid website address.");
-    }
-
-    if (!["http:", "https:"].includes(parsed.protocol)) {
-        throw new Error("Only HTTP and HTTPS addresses are supported.");
-    }
-
-    if (!parsed.hostname || !parsed.hostname.includes(".")) {
-        throw new Error("Enter a valid fully qualified domain name.");
-    }
-
-    if (parsed.username || parsed.password) {
-        throw new Error("URLs containing embedded credentials are not accepted.");
-    }
-
-    return parsed;
-}
-
-function resetCards(status) {
-    ["threatStatus", "osintStatus", "certificateStatus", "riskStatus"].forEach(id =>
-        setText(id, status, "pending")
-    );
-    setText("backendStatus", status, "pending");
-}
-
-/* =====================================
-   SCAN REQUEST
-===================================== */
-
-form.addEventListener("submit", async event => {
-    event.preventDefault();
-
-    const value = input.value.trim();
-    if (!value) return;
-
-    // Allow "example.com" without a scheme.
-    const rawURL = /^[a-z][a-z0-9+.-]*:\/\//i.test(value) ? value : "https://" + value;
-
-    results.style.display = "block";
-    document.getElementById("detailedReport").replaceChildren();
-
-    let parsedURL;
-
-    try {
-        parsedURL = validateURL(rawURL);
-    } catch (error) {
-        setText("domainResult", "Invalid input");
-        setText("urlStatus", error.message, "error");
-        resetCards("Waiting");
-        setText("resultNotice", "Fix the address above and try again.");
         return;
     }
 
-    setText("domainResult", "Investigating: " + parsedURL.hostname);
-    setText("urlStatus", "Processing...", "pending");
-    resetCards("Collecting...");
-    setText("backendStatus", "Connecting...", "pending");
-    setText("resultNotice", "Investigation in progress...");
+    let html =
+        kv("Domain", data.ldh_name) +
+        kv("Handle", data.handle) +
+        kv("Status codes", (data.status_codes || []).join(", ")) +
+        kv("Nameservers", (data.nameservers || []).join(", "));
+
+    html += `
+        <div class="kv">
+            <div class="key">Registration events</div>
+
+            <div class="value">
+                ${
+                    (data.events || []).map(event =>
+                        `${esc(event.action)}: ${esc(event.date)}`
+                    ).join("<br>") || "None listed"
+                }
+            </div>
+        </div>
+    `;
+
+    html += kv("RDAP source", data.source);
+
+    $("rdap").innerHTML = html;
+}
+
+// ----------------------------------
+// CERTIFICATE TRANSPARENCY RENDERER
+// ----------------------------------
+
+function renderCt(data) {
+
+    if (data.status !== "success") {
+
+        $("ct").innerHTML =
+            kv("Status", "Unavailable") +
+            kv("Details", data.note || "No CT data returned.");
+
+        return;
+    }
+
+    let html =
+        kv("Certificates returned", data.returned_certificate_count) +
+        kv("Names discovered", data.discovered_domain_count);
+
+    html += `
+        <div class="kv">
+            <div class="key">Discovered names</div>
+            <div class="value">
+                ${list(data.discovered_domains)}
+            </div>
+        </div>
+
+        <details>
+            <summary>
+                Certificate records (${(data.certificates || []).length})
+            </summary>
+    `;
+
+    for (const cert of (data.certificates || [])) {
+
+        html += `
+            <div class="kv">
+                <div class="key">
+                    Certificate #${esc(cert.id)}
+                </div>
+
+                <div class="value">
+
+                    ${kv("Common name", cert.common_name)}
+                    ${kv("Issuer", cert.issuer)}
+                    ${kv("Valid from", cert.not_before)}
+                    ${kv("Valid until", cert.not_after)}
+                    ${kv("DNS names", (cert.dns_names || []).join(", "))}
+
+                </div>
+            </div>
+        `;
+    }
+
+    html += "</details>";
+
+    $("ct").innerHTML = html;
+}
+
+// ----------------------------------
+// SCAN FORM
+// ----------------------------------
+
+$("scanForm").addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const button = $("scanButton");
+    const message = $("message");
+
+    const value = $("target").value.trim();
+
+    if (!value) return;
 
     button.disabled = true;
-    button.textContent = "Investigating...";
+    button.textContent = "Collecting…";
 
-    const started = performance.now();
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
+    message.className = "notice";
+
+    message.textContent =
+        "Querying public DNS, RDAP and Certificate Transparency sources…";
+
+    $("output").style.display = "none";
 
     try {
-        const response = await fetch(API_BASE + "/api/analyze", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: rawURL }),
-            signal: controller.signal
-        });
 
-        let data;
+        const response = await fetch(
+            API_BASE + "/api/analyze",
+            {
+                method: "POST",
 
-        try {
-            data = await response.json();
-        } catch {
-            throw new Error("The server returned an invalid response.");
-        }
+                headers: {
+                    "Content-Type": "application/json"
+                },
 
-        if (!response.ok) {
-            throw new Error(data.error || "The analysis request failed.");
-        }
-
-        displayReport(data);
-
-        const timing = document.createElement("p");
-        timing.className = "notice";
-        timing.textContent = "Frontend request time: " + Math.round(performance.now() - started) + " ms";
-        document.getElementById("detailedReport").appendChild(timing);
-
-        button.textContent = "Analyse another website";
-
-    } catch (error) {
-        const message =
-            error.name === "AbortError"
-                ? "The request timed out."
-                : error.message || "Unknown error";
-
-        setText("urlStatus", "Analysis failed", "error");
-        setText("backendStatus", message, "error");
-        setText("threatStatus", "Incomplete", "error");
-        setText("osintStatus", "Incomplete", "error");
-        setText("certificateStatus", "Unavailable", "error");
-        setText("riskStatus", "Undetermined", "pending");
-
-        setText(
-            "resultNotice",
-            "WEBGUARD could not complete the investigation. " +
-            "An incomplete scan must not be interpreted as a safe result."
+                body: JSON.stringify({
+                    url: value
+                })
+            }
         );
 
-        button.textContent = "Retry analysis";
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error || `Request failed (${response.status})`
+            );
+        }
+
+        // SUMMARY
+
+        $("summary").innerHTML = [
+            ["Hostname", data.target.hostname],
+            ["Registrable domain", data.target.domain],
+            ["Duration", data.duration_ms + " ms"]
+        ].map(([key, value]) => `
+            <div class="metric">
+                <label>${esc(key)}</label>
+                <strong>${esc(value)}</strong>
+            </div>
+        `).join("");
+
+        // MODULES
+
+        renderDns(data.dns || {});
+        renderRdap(data.rdap || {});
+        renderCt(data.certificate_transparency || {});
+
+        $("limits").innerHTML =
+            (data.interpretation?.limitations || [])
+                .map(note => kv("Note", note))
+                .join("");
+
+        $("raw").textContent =
+            JSON.stringify(data, null, 2);
+
+        $("output").style.display = "block";
+
+        message.textContent =
+            `Report generated ${new Date(data.generated_at).toLocaleString()}. Public metadata only — not a trust or safety verdict.`;
+
+    } catch (error) {
+
+        message.className = "notice error";
+
+        message.textContent =
+            error.message || "Could not complete report.";
 
     } finally {
-        clearTimeout(timeout);
+
         button.disabled = false;
+        button.textContent = "Explore domain ↗";
     }
 });
 
-/* =====================================
-   INITIALIZATION
-===================================== */
-
-checkPlatform();
 </script>
 
 </body>
-</html>
+    </html>
