@@ -199,7 +199,9 @@ Please keep contributions within WEBGUARD's OSINT-only scope.
 
 ## License
 
-No License.
+No License — All Rights Reserved.
+
+Copyright © 2026 WEBGUARD. All rights reserved.
 
 ---
 
