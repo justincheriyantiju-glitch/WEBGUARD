@@ -271,8 +271,127 @@ async function inspectHost(hostname) {
 }
 
 // ======================================
-// RDAP INTELLIGENCE
+// RDAP INTELLIGENCE — IANA BOOTSTRAP
 // ======================================
+
+const RDAP_BOOTSTRAP_URL =
+    "https://data.iana.org/rdap/dns.json";
+
+let rdapBootstrapCache = null;
+let rdapBootstrapExpiry = 0;
+
+async function getRDAPBootstrap() {
+
+    const now = Date.now();
+
+    // Cache bootstrap data for six hours.
+    if (
+        rdapBootstrapCache &&
+        now < rdapBootstrapExpiry
+    ) {
+        return rdapBootstrapCache;
+    }
+
+    const response = await timedFetch(
+        RDAP_BOOTSTRAP_URL,
+        {
+            headers: {
+                Accept: "application/json"
+            }
+        }
+    );
+
+    if (!response.ok) {
+        throw new Error("RDAP_BOOTSTRAP_HTTP_ERROR");
+    }
+
+    const data = await response.json();
+
+    if (!Array.isArray(data.services)) {
+        throw new Error("INVALID_RDAP_BOOTSTRAP");
+    }
+
+    rdapBootstrapCache = data.services;
+
+    rdapBootstrapExpiry = now + (6 * 60 * 60 * 1000);
+
+    return rdapBootstrapCache;
+}
+
+function findRDAPServers(domain, services) {
+
+    const labels = domain.toLowerCase().split(".");
+
+    let bestMatch = null;
+    let bestLength = 0;
+
+    for (const service of services) {
+
+        if (
+            !Array.isArray(service) ||
+            service.length !== 2
+        ) {
+            continue;
+        }
+
+        const [tlds, servers] = service;
+
+        if (
+            !Array.isArray(tlds) ||
+            !Array.isArray(servers)
+        ) {
+            continue;
+        }
+
+        for (const tld of tlds) {
+
+            const suffix = String(tld).toLowerCase();
+
+            if (
+                domain === suffix ||
+                domain.endsWith("." + suffix)
+            ) {
+
+                if (suffix.length > bestLength) {
+
+                    bestLength = suffix.length;
+
+                    bestMatch = servers;
+
+                }
+
+            }
+
+        }
+
+    }
+
+    if (!bestMatch) {
+        return [];
+    }
+
+    // Only accept HTTPS RDAP endpoints.
+    return bestMatch.filter(server => {
+
+        try {
+
+            const parsed = new URL(server);
+
+            return (
+                parsed.protocol === "https:" &&
+                !parsed.username &&
+                !parsed.password
+            );
+
+        } catch {
+
+            return false;
+
+        }
+
+    });
+
+}
 
 async function getRDAP(domain) {
 
@@ -280,67 +399,134 @@ async function getRDAP(domain) {
 
     try {
 
-        const response = await timedFetch(
-            "https://rdap.org/domain/" + encodeURIComponent(domain),
-            {
-                headers: {
-                    Accept: "application/rdap+json"
-                }
-            }
+        const services = await getRDAPBootstrap();
+
+        const servers = findRDAPServers(
+            domain,
+            services
         );
 
-        if (!response.ok) {
+        if (!servers.length) {
 
             return {
                 status: "unavailable",
-                http_status: response.status,
-                reason: "RDAP_HTTP_ERROR",
+                reason: "RDAP_SERVER_NOT_FOUND",
                 duration_ms: Date.now() - started
             };
 
         }
 
-        const data = await response.json();
+        let lastError = "RDAP_REQUEST_FAILED";
 
-        const events = Array.isArray(data.events)
-            ? data.events.map(event => ({
-                action: event.eventAction,
-                date: event.eventDate
-            }))
-            : [];
+        for (const server of servers) {
 
-        const entities = Array.isArray(data.entities)
-            ? data.entities.map(entity => ({
-                roles: entity.roles || [],
-                handle: entity.handle || null
-            }))
-            : [];
+            try {
+
+                const base = server.endsWith("/")
+                    ? server
+                    : server + "/";
+
+                const endpoint = new URL(
+                    "domain/" + encodeURIComponent(domain),
+                    base
+                );
+
+                const response = await timedFetch(
+                    endpoint.toString(),
+                    {
+                        headers: {
+                            Accept: "application/rdap+json"
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+
+                    lastError = "RDAP_HTTP_" + response.status;
+
+                    continue;
+
+                }
+
+                const data = await response.json();
+
+                const events = Array.isArray(data.events)
+                    ? data.events.map(event => ({
+                        action: event.eventAction,
+                        date: event.eventDate
+                    }))
+                    : [];
+
+                const entities = Array.isArray(data.entities)
+                    ? data.entities.map(entity => ({
+                        roles: entity.roles || [],
+                        handle: entity.handle || null
+                    }))
+                    : [];
+
+                return {
+
+                    status: "success",
+
+                    source: endpoint.origin,
+
+                    domain: data.ldhName || domain,
+
+                    registrar_entities: entities,
+
+                    events,
+
+                    nameservers: Array.isArray(data.nameservers)
+                        ? data.nameservers.map(
+                            server => server.ldhName
+                        )
+                        : [],
+
+                    status_codes: data.status || [],
+
+                    duration_ms: Date.now() - started
+
+                };
+
+            } catch (error) {
+
+                lastError = error.name === "AbortError"
+                    ? "RDAP_TIMEOUT"
+                    : "RDAP_REQUEST_FAILED";
+
+            }
+
+        }
 
         return {
-            status: "success",
-            domain: data.ldhName || domain,
-            registrar_entities: entities,
-            events,
-            nameservers: (data.nameservers || []).map(
-                server => server.ldhName
-            ),
-            status_codes: data.status || [],
+
+            status: "unavailable",
+
+            reason: lastError,
+
             duration_ms: Date.now() - started
+
         };
 
     } catch (error) {
 
         return {
+
             status: "unavailable",
-            reason: error.name === "AbortError"
-                ? "RDAP_TIMEOUT"
-                : "RDAP_REQUEST_FAILED",
+
+            reason: error.message === "RDAP_BOOTSTRAP_HTTP_ERROR"
+                ? error.message
+                : error.name === "AbortError"
+                    ? "RDAP_TIMEOUT"
+                    : "RDAP_BOOTSTRAP_FAILED",
+
             duration_ms: Date.now() - started
+
         };
 
     }
-}
 
+        }
 // ======================================
 // CERTIFICATE TRANSPARENCY
 // ======================================
