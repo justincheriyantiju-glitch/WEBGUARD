@@ -7,12 +7,20 @@ const { rateLimit } = require("express-rate-limit");
 
 const dns = require("node:dns").promises;
 const net = require("node:net");
+const ipaddr = require("ipaddr.js");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+const VERSION = "2.0.0";
+
+const TIMEOUT = 8000;
+
+const GOOGLE_API_KEY = process.env.GOOGLE_SAFE_BROWSING_KEY;
+const URLHAUS_AUTH_KEY = process.env.URLHAUS_AUTH_KEY;
+
 // ======================================
-// CONFIGURATION
+// SECURITY CONFIGURATION
 // ======================================
 
 app.disable("x-powered-by");
@@ -28,7 +36,8 @@ const allowedOrigins = [
 ];
 
 app.use(cors({
-    origin: function(origin, callback) {
+    origin(origin, callback) {
+
         if (!origin || allowedOrigins.includes(origin)) {
             return callback(null, true);
         }
@@ -42,16 +51,55 @@ const scanLimiter = rateLimit({
     limit: 10,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+
     message: {
-        error: "Too many requests. Please try again later."
+        error: "Too many requests. Try again later."
     }
 });
 
 // ======================================
-// HELPERS
+// SHARED HELPERS
+// ======================================
+
+async function timedFetch(url, options = {}) {
+
+    const controller = new AbortController();
+
+    const timeout = setTimeout(
+        () => controller.abort(),
+        TIMEOUT
+    );
+
+    try {
+
+        return await fetch(url, {
+            ...options,
+            signal: controller.signal,
+            redirect: "error"
+        });
+
+    } finally {
+
+        clearTimeout(timeout);
+
+    }
+}
+
+function result(status, data = null, reason = null) {
+
+    return {
+        status,
+        data,
+        ...(reason ? { reason } : {})
+    };
+}
+
+// ======================================
+// URL VALIDATION
 // ======================================
 
 function normalizeURL(input) {
+
     if (typeof input !== "string") {
         throw new Error("URL must be a string.");
     }
@@ -63,7 +111,7 @@ function normalizeURL(input) {
     const value = input.trim();
 
     if (!value || /\s/.test(value)) {
-        throw new Error("Invalid URL format.");
+        throw new Error("Invalid URL.");
     }
 
     let parsed;
@@ -79,7 +127,7 @@ function normalizeURL(input) {
     }
 
     if (parsed.username || parsed.password) {
-        throw new Error("URLs containing credentials are not supported.");
+        throw new Error("URL credentials are not supported.");
     }
 
     if (parsed.port && !["80", "443"].includes(parsed.port)) {
@@ -97,23 +145,43 @@ function normalizeURL(input) {
         hostname.endsWith(".local") ||
         hostname.endsWith(".internal")
     ) {
-        throw new Error("Local or internal hostnames are not supported.");
+        throw new Error("Internal hostnames are not supported.");
     }
 
     if (net.isIP(hostname)) {
-        throw new Error("IP-address scanning is not supported yet.");
+        throw new Error("IP-address scanning is not supported.");
     }
 
     if (!hostname.includes(".")) {
-        throw new Error("Please enter a public domain name.");
+        throw new Error("Enter a public domain name.");
     }
 
     parsed.hash = "";
 
     return {
         url: parsed.toString(),
-        hostname
+        hostname,
+        protocol: parsed.protocol
     };
+}
+
+// ======================================
+// PUBLIC IP VALIDATION
+// ======================================
+
+function isPublicIP(address) {
+
+    try {
+
+        const parsed = ipaddr.process(address);
+
+        return parsed.range() === "unicast";
+
+    } catch {
+
+        return false;
+
+    }
 }
 
 // ======================================
@@ -121,11 +189,13 @@ function normalizeURL(input) {
 // ======================================
 
 async function getDNSRecords(hostname) {
+
     const records = {};
 
     const queries = [
         ["A", () => dns.resolve4(hostname)],
         ["AAAA", () => dns.resolve6(hostname)],
+        ["CNAME", () => dns.resolveCname(hostname)],
         ["MX", () => dns.resolveMx(hostname)],
         ["NS", () => dns.resolveNs(hostname)],
         ["TXT", () => dns.resolveTxt(hostname)]
@@ -133,21 +203,23 @@ async function getDNSRecords(hostname) {
 
     await Promise.all(
         queries.map(async ([type, resolver]) => {
-            try {
-                const result = await resolver();
 
-                records[type] = {
-                    status: "success",
-                    data: result
-                };
+            try {
+
+                const data = await resolver();
+
+                records[type] = result("success", data);
 
             } catch (error) {
-                records[type] = {
-                    status: "unavailable",
-                    data: [],
-                    reason: error.code || "DNS_LOOKUP_FAILED"
-                };
+
+                records[type] = result(
+                    "unavailable",
+                    [],
+                    error.code || "DNS_LOOKUP_FAILED"
+                );
+
             }
+
         })
     );
 
@@ -155,88 +227,46 @@ async function getDNSRecords(hostname) {
 }
 
 // ======================================
-// PUBLIC IP CHECK
+// HOST INSPECTION
 // ======================================
 
-function isPrivateIPv4(address) {
-    const parts = address.split(".").map(Number);
-
-    if (parts.length !== 4 || parts.some(n => n < 0 || n > 255)) {
-        return true;
-    }
-
-    const [a, b] = parts;
-
-    return (
-        a === 0 ||
-        a === 10 ||
-        a === 127 ||
-        a >= 224 ||
-        (a === 100 && b >= 64 && b <= 127) ||
-        (a === 169 && b === 254) ||
-        (a === 172 && b >= 16 && b <= 31) ||
-        (a === 192 && b === 168) ||
-        (a === 192 && b === 0) ||
-        (a === 198 && (b === 18 || b === 19))
-    );
-}
-
-function isPrivateIPv6(address) {
-    const value = address.toLowerCase();
-
-    return (
-        value === "::" ||
-        value === "::1" ||
-        value.startsWith("fc") ||
-        value.startsWith("fd") ||
-        value.startsWith("fe8") ||
-        value.startsWith("fe9") ||
-        value.startsWith("fea") ||
-        value.startsWith("feb") ||
-        value.startsWith("::ffff:")
-    );
-}
-
 async function inspectHost(hostname) {
+
     try {
+
         const addresses = await dns.lookup(hostname, {
             all: true,
             verbatim: true
         });
 
         if (!addresses.length) {
-            return {
-                status: "unavailable",
-                addresses: []
-            };
+            return result("unavailable", [], "NO_ADDRESSES");
         }
 
-        const containsPrivateAddress = addresses.some(item => {
-            if (item.family === 4) {
-                return isPrivateIPv4(item.address);
-            }
+        const unsafe = addresses.some(
+            item => !isPublicIP(item.address)
+        );
 
-            if (item.family === 6) {
-                return isPrivateIPv6(item.address);
-            }
+        if (unsafe) {
 
-            return true;
-        });
+            return result(
+                "blocked",
+                [],
+                "NON_PUBLIC_ADDRESS"
+            );
 
-        if (containsPrivateAddress) {
-            throw new Error("Non-public address detected.");
         }
 
-        return {
-            status: "success",
-            addresses
-        };
+        return result("success", addresses);
 
-    } catch {
-        return {
-            status: "unavailable",
-            addresses: []
-        };
+    } catch (error) {
+
+        return result(
+            "unavailable",
+            [],
+            error.code || "HOST_LOOKUP_FAILED"
+        );
+
     }
 }
 
@@ -245,22 +275,29 @@ async function inspectHost(hostname) {
 // ======================================
 
 async function getRDAP(domain) {
+
+    const started = Date.now();
+
     try {
-        const response = await fetch(
+
+        const response = await timedFetch(
             "https://rdap.org/domain/" + encodeURIComponent(domain),
             {
                 headers: {
-                    "Accept": "application/rdap+json"
-                },
-                signal: AbortSignal.timeout(7000)
+                    Accept: "application/rdap+json"
+                }
             }
         );
 
         if (!response.ok) {
+
             return {
                 status: "unavailable",
-                reason: "RDAP_LOOKUP_FAILED"
+                http_status: response.status,
+                reason: "RDAP_HTTP_ERROR",
+                duration_ms: Date.now() - started
             };
+
         }
 
         const data = await response.json();
@@ -272,77 +309,497 @@ async function getRDAP(domain) {
             }))
             : [];
 
+        const entities = Array.isArray(data.entities)
+            ? data.entities.map(entity => ({
+                roles: entity.roles || [],
+                handle: entity.handle || null
+            }))
+            : [];
+
         return {
             status: "success",
             domain: data.ldhName || domain,
-            registrar: data.entities?.[0]?.handle || null,
-            events
+            registrar_entities: entities,
+            events,
+            nameservers: (data.nameservers || []).map(
+                server => server.ldhName
+            ),
+            status_codes: data.status || [],
+            duration_ms: Date.now() - started
         };
 
-    } catch {
+    } catch (error) {
+
         return {
             status: "unavailable",
-            reason: "RDAP_SERVICE_UNAVAILABLE"
+            reason: error.name === "AbortError"
+                ? "RDAP_TIMEOUT"
+                : "RDAP_REQUEST_FAILED",
+            duration_ms: Date.now() - started
         };
+
     }
 }
 
 // ======================================
-// RISK ASSESSMENT
+// CERTIFICATE TRANSPARENCY
 // ======================================
 
-function assessRisk() {
+async function getCertificates(domain) {
+
+    const started = Date.now();
+
+    try {
+
+        const query = encodeURIComponent("%." + domain);
+
+        const endpoint =
+            "https://crt.sh/?q=" +
+            query +
+            "&output=json&exclude=expired&limit=50";
+
+        const response = await timedFetch(endpoint, {
+            headers: {
+                Accept: "application/json"
+            }
+        });
+
+        if (!response.ok) {
+
+            return {
+                status: "unavailable",
+                reason: "CT_HTTP_ERROR",
+                http_status: response.status
+            };
+
+        }
+
+        const data = await response.json();
+
+        if (!Array.isArray(data)) {
+            throw new Error("Invalid CT response");
+        }
+
+        const certificates = data.slice(0, 50).map(cert => ({
+            id: cert.id,
+            common_name: cert.common_name,
+            issuer: cert.issuer_name,
+            valid_from: cert.not_before,
+            valid_until: cert.not_after,
+            domains: cert.name_value
+        }));
+
+        const discoveredDomains = new Set();
+
+        for (const cert of certificates) {
+
+            if (typeof cert.domains !== "string") continue;
+
+            for (const name of cert.domains.split(/\r?\n/)) {
+
+                const clean = name.trim().toLowerCase();
+
+                if (
+                    clean === domain ||
+                    clean.endsWith("." + domain)
+                ) {
+                    discoveredDomains.add(clean);
+                }
+
+            }
+
+        }
+
+        return {
+            status: "success",
+            certificate_count: certificates.length,
+            discovered_domain_count: discoveredDomains.size,
+            discovered_domains: [...discoveredDomains].slice(0, 50),
+            certificates,
+            duration_ms: Date.now() - started
+        };
+
+    } catch (error) {
+
+        return {
+            status: "unavailable",
+            reason: error.name === "AbortError"
+                ? "CT_TIMEOUT"
+                : "CT_LOOKUP_FAILED"
+        };
+
+    }
+}
+
+// ======================================
+// GOOGLE SAFE BROWSING
+// ======================================
+
+async function checkGoogleSafeBrowsing(url) {
+
+    if (!GOOGLE_API_KEY) {
+
+        return {
+            status: "not_configured",
+            matches: []
+        };
+
+    }
+
+    const started = Date.now();
+
+    try {
+
+        const endpoint =
+            "https://safebrowsing.googleapis.com/v4/threatMatches:find?key=" +
+            encodeURIComponent(GOOGLE_API_KEY);
+
+        const response = await timedFetch(endpoint, {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify({
+
+                client: {
+                    clientId: "webguard",
+                    clientVersion: VERSION
+                },
+
+                threatInfo: {
+
+                    threatTypes: [
+                        "MALWARE",
+                        "SOCIAL_ENGINEERING",
+                        "UNWANTED_SOFTWARE",
+                        "POTENTIALLY_HARMFUL_APPLICATION"
+                    ],
+
+                    platformTypes: [
+                        "ANY_PLATFORM"
+                    ],
+
+                    threatEntryTypes: [
+                        "URL"
+                    ],
+
+                    threatEntries: [
+                        { url }
+                    ]
+
+                }
+
+            })
+
+        });
+
+        if (!response.ok) {
+
+            return {
+                status: "unavailable",
+                reason: "GOOGLE_API_ERROR",
+                http_status: response.status
+            };
+
+        }
+
+        const data = await response.json();
+
+        return {
+            status: "success",
+            matches: data.matches || [],
+            match_count: (data.matches || []).length,
+            duration_ms: Date.now() - started
+        };
+
+    } catch (error) {
+
+        return {
+            status: "unavailable",
+            reason: error.name === "AbortError"
+                ? "GOOGLE_TIMEOUT"
+                : "GOOGLE_REQUEST_FAILED"
+        };
+
+    }
+}
+
+// ======================================
+// URLHAUS
+// ======================================
+
+async function checkURLhaus(url) {
+
+    if (!URLHAUS_AUTH_KEY) {
+
+        return {
+            status: "not_configured",
+            matches: []
+        };
+
+    }
+
+    const started = Date.now();
+
+    try {
+
+        const response = await timedFetch(
+            "https://urlhaus-api.abuse.ch/v1/url/",
+            {
+
+                method: "POST",
+
+                headers: {
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "Auth-Key": URLHAUS_AUTH_KEY
+                },
+
+                body: new URLSearchParams({
+                    url
+                }).toString()
+
+            }
+        );
+
+        if (!response.ok) {
+
+            return {
+                status: "unavailable",
+                reason: "URLHAUS_HTTP_ERROR",
+                http_status: response.status
+            };
+
+        }
+
+        const data = await response.json();
+
+        if (data.query_status === "ok") {
+
+            return {
+                status: "success",
+                matches: [{
+                    id: data.id,
+                    url_status: data.url_status,
+                    threat: data.threat,
+                    date_added: data.date_added,
+                    tags: data.tags || []
+                }],
+                match_count: 1,
+                duration_ms: Date.now() - started
+            };
+
+        }
+
+        if (data.query_status === "no_results") {
+
+            return {
+                status: "success",
+                matches: [],
+                match_count: 0,
+                duration_ms: Date.now() - started
+            };
+
+        }
+
+        return {
+            status: "unavailable",
+            reason: "URLHAUS_QUERY_ERROR"
+        };
+
+    } catch (error) {
+
+        return {
+            status: "unavailable",
+            reason: error.name === "AbortError"
+                ? "URLHAUS_TIMEOUT"
+                : "URLHAUS_REQUEST_FAILED"
+        };
+
+    }
+}
+
+// ======================================
+// THREAT INTELLIGENCE AGGREGATION
+// ======================================
+
+async function getThreatIntelligence(url) {
+
+    const [google, urlhaus] = await Promise.all([
+
+        checkGoogleSafeBrowsing(url),
+
+        checkURLhaus(url)
+
+    ]);
+
+    const providers = {
+        google_safe_browsing: google,
+        urlhaus
+    };
+
+    const configured = Object.values(providers).filter(
+        provider => provider.status !== "not_configured"
+    );
+
+    const matches = configured.flatMap(provider => {
+
+        if (!Array.isArray(provider.matches)) return [];
+
+        return provider.matches;
+
+    });
+
     return {
-        score: null,
-        level: "UNDETERMINED",
-        explanation:
-            "Threat intelligence providers are not connected yet. " +
-            "No safety verdict can currently be generated."
+
+        status: configured.length === 0
+            ? "not_configured"
+            : "partial_or_complete",
+
+        providers,
+
+        provider_count: configured.length,
+
+        successful_provider_count: configured.filter(
+            provider => provider.status === "success"
+        ).length,
+
+        match_count: matches.length,
+
+        matches
+
     };
 }
 
 // ======================================
-// ROUTES
+// RISK ENGINE
+// ======================================
+
+function assessRisk(threatIntel) {
+
+    const providers = Object.values(threatIntel.providers);
+
+    const successful = providers.filter(
+        provider => provider.status === "success"
+    );
+
+    const matches = threatIntel.matches || [];
+
+    if (matches.length > 0) {
+
+        return {
+            score: 95,
+            level: "HIGH",
+            explanation:
+                "At least one configured threat intelligence source " +
+                "reported a matching threat indicator.",
+            evidence_count: matches.length,
+            confidence: "MATCH_REPORTED"
+        };
+
+    }
+
+    if (successful.length === 0) {
+
+        return {
+            score: null,
+            level: "UNDETERMINED",
+            explanation:
+                "No threat intelligence provider returned a usable result.",
+            evidence_count: 0,
+            confidence: "INSUFFICIENT_DATA"
+        };
+
+    }
+
+    return {
+        score: 0,
+        level: "NO_KNOWN_MATCH",
+        explanation:
+            "No matching threat indicators were returned by the " +
+            "successfully queried providers. This does not prove the " +
+            "website is safe.",
+        evidence_count: 0,
+        confidence: "LIMITED_PROVIDER_COVERAGE"
+    };
+}
+
+// ======================================
+// PLATFORM STATUS
 // ======================================
 
 app.get("/", (req, res) => {
+
     res.json({
         platform: "WEBGUARD",
+        version: VERSION,
         backend: "operational",
-        version: "1.1.0",
-        scanning: "partial"
+        documentation: "Know before you click."
     });
+
 });
 
 app.get("/api/health", (req, res) => {
+
     res.json({
         status: "healthy",
-        service: "webguard-api"
+        service: "webguard-api",
+        version: VERSION,
+        timestamp: new Date().toISOString()
     });
+
 });
 
 app.get("/api/status", (req, res) => {
+
     res.json({
+
         platform: "WEBGUARD",
+
+        version: VERSION,
+
         backend: "operational",
+
         modules: {
+
             url_validation: "operational",
+
             dns_intelligence: "operational",
+
             rdap_intelligence: "operational",
-            threat_intelligence: "not_configured",
-            redirect_analysis: "not_configured",
-            risk_assessment: "partial"
+
+            certificate_transparency: "operational",
+
+            google_safe_browsing: GOOGLE_API_KEY
+                ? "configured"
+                : "not_configured",
+
+            urlhaus: URLHAUS_AUTH_KEY
+                ? "configured"
+                : "not_configured",
+
+            redirect_analysis: "disabled_pending_secure_fetch",
+
+            risk_assessment: "operational"
+
         }
+
     });
+
 });
 
 // ======================================
-// MAIN ANALYSIS API
+// API ANALYSIS
 // ======================================
 
 app.post("/api/analyze", scanLimiter, async (req, res) => {
 
+    const started = Date.now();
+
     try {
+
         const { url } = req.body || {};
 
         const target = normalizeURL(url);
@@ -350,56 +807,110 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
         const host = await inspectHost(target.hostname);
 
         if (host.status !== "success") {
+
             return res.status(422).json({
+
                 error: "The domain could not be verified as a public host.",
+
+                reason: host.reason,
+
                 domain: target.hostname
+
             });
+
         }
 
-        const [dnsRecords, rdap] = await Promise.all([
+        const [
+            dnsRecords,
+            rdap,
+            certificates,
+            threatIntel
+        ] = await Promise.all([
+
             getDNSRecords(target.hostname),
-            getRDAP(target.hostname)
+
+            getRDAP(target.hostname),
+
+            getCertificates(target.hostname),
+
+            getThreatIntelligence(target.url)
+
         ]);
 
         const report = {
+
             platform: "WEBGUARD",
 
+            version: VERSION,
+
             scan: {
+
                 timestamp: new Date().toISOString(),
-                status: "completed"
+
+                status: "completed",
+
+                duration_ms: Date.now() - started
+
             },
 
             target: {
+
                 submitted_url: url,
+
                 normalized_url: target.url,
-                domain: target.hostname
+
+                domain: target.hostname,
+
+                protocol: target.protocol
+
             },
 
             infrastructure: {
-                addresses: host.addresses,
+
+                addresses: host.data,
+
                 dns: dnsRecords
+
             },
 
             registration: rdap,
 
-            threat_intelligence: {
-                status: "not_configured",
-                sources: []
+            certificate_transparency: certificates,
+
+            threat_intelligence: threatIntel,
+
+            redirect_analysis: {
+
+                status: "disabled",
+
+                reason: "SECURE_REDIRECT_INSPECTION_NOT_IMPLEMENTED"
+
             },
 
-            risk_assessment: assessRisk(),
+            risk_assessment: assessRisk(threatIntel),
 
             disclaimer:
-                "This report is not a guarantee of website safety."
+
+                "No known threat match does not guarantee website safety. " +
+                "Results depend on the coverage and availability of " +
+                "configured intelligence providers."
+
         };
 
         return res.json(report);
 
     } catch (error) {
+
+        console.error("Analysis error:", error.message);
+
         return res.status(400).json({
+
             error: error.message || "Analysis failed."
+
         });
+
     }
+
 });
 
 // ======================================
@@ -407,15 +918,25 @@ app.post("/api/analyze", scanLimiter, async (req, res) => {
 // ======================================
 
 app.use((err, req, res, next) => {
+
     if (res.headersSent) {
         return next(err);
     }
 
     console.error("Request error:", err.message);
 
-    res.status(500).json({
-        error: "An internal server error occurred."
+    const status = err.message === "Origin not allowed"
+        ? 403
+        : 500;
+
+    res.status(status).json({
+
+        error: status === 403
+            ? "Origin not allowed."
+            : "An internal server error occurred."
+
     });
+
 });
 
 // ======================================
@@ -423,5 +944,10 @@ app.use((err, req, res, next) => {
 // ======================================
 
 app.listen(PORT, "0.0.0.0", () => {
-    console.log("WEBGUARD API running on port " + PORT);
+
+    console.log(
+        "WEBGUARD API v" + VERSION +
+        " running on port " + PORT
+    );
+
 });
