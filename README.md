@@ -33,6 +33,7 @@ Explore DNS records, investigate public registration data, and discover publicly
 - [Privacy and scope](#privacy-and-scope)
 - [Contributing](#contributing)
 - [License](#license)
+- [Contact](#contact)
 
 ---
 
@@ -199,6 +200,18 @@ Please keep contributions within WEBGUARD's OSINT-only scope.
 ## License
 
 No License.
+
+---
+
+## Contact
+
+Questions, feedback or security reports?
+
+<div align="center">
+
+[![Contact WEBGUARD](https://img.shields.io/badge/Contact%20Us-Send%20an%20Email-0078D4?style=for-the-badge&logo=microsoftoutlook&logoColor=white)](mailto:webguardhq@outlook.com)
+
+</div>
 
 ---
 
