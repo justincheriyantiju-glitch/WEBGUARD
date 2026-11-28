@@ -1,13 +1,15 @@
 {
   "name": "webguard-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "WEBGUARD threat intelligence backend",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js"
   },
   "dependencies": {
+    "cors": "^2.8.5",
     "express": "^5.1.0",
+    "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0"
   }
 }
