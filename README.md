@@ -211,7 +211,7 @@ Questions, feedback or security reports?
 
 <div align="center">
 
-[![Contact WEBGUARD](https://img.shields.io/badge/Contact%20Us-Send%20an%20Email-0078D4?style=for-the-badge&logo=microsoftoutlook&logoColor=white)](mailto:webguardhq@outlook.com)
+[![Contact WEBGUARD](https://img.shields.io/badge/Contact%20Us-Send%20an%20Email-D14836?style=for-the-badge&logo=gmail&logoColor=white)](mailto:webguardhq@gmail.com)
 
 </div>
 
