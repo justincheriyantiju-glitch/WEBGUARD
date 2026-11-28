@@ -1,7 +1,8 @@
 {
-  "name": "webguard-api",
-  "version": "2.2.0",
-  "description": "WEBGUARD threat intelligence platform",
+  "name": "webguard-osint-api",
+  "version": "3.0.0",
+  "private": true,
+  "description": "WEBGUARD public-domain OSINT API",
   "main": "src/server.js",
   "engines": {
     "node": ">=20"
@@ -14,7 +15,6 @@
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
     "helmet": "^8.1.0",
-    "ipaddr.js": "^2.2.0",
     "tldts": "^6.1.0"
   }
 }
